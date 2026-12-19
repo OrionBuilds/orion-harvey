@@ -7,7 +7,7 @@
            no pitch, no links
   send     in ``auto`` mode, through LinkedInChannel and the shared drain loop
 
-In ``assist`` mode it only stages and drafts; the owner sends from the dashboard and
+In ``assist`` mode it only stages and drafts; Sean sends from the dashboard and
 marks the item sent (see linkedin_ops). Browser work happens only when there is
 something to do, and never outside the channel's rails.
 """

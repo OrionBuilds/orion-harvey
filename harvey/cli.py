@@ -412,7 +412,7 @@ def cmd_sms(args):
             channel = SmsChannel(config, env, state)
             print(f"\n  Enabled:        {sms_cfg.enabled}")
             print(f"  Transport:      {sms_cfg.transport} (from {sms_cfg.from_number or 'no number set'})")
-            print(f"  Replies/STOP:   {'handled by Orion (Clara)' if sms_cfg.transport == 'os' and sms_cfg.inbound_ready else 'NOT ready: no texting'}")
+            print(f"  Replies/STOP:   {'handled by the OS (Clara)' if sms_cfg.transport == 'os' and sms_cfg.inbound_ready else 'NOT ready: no texting'}")
             print(f"  Ready to send:  {channel.is_configured()}")
             print(f"  Approval:       {'required' if sms_cfg.require_approval else 'off'}; cap {sms_cfg.max_daily_sms}/day; "
                   f"{sms_cfg.window_start}-{sms_cfg.window_end} {sms_cfg.timezone}, Mon-Fri\n")
@@ -459,7 +459,7 @@ def cmd_sms(args):
             prospect_id=prospect.id, kind="reply", channel="sms", to_email="", to_ref=number, subject="", body=args.text,
             send_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(), provider=sms_cfg.transport,
             status="pending_review" if sms_cfg.require_approval else "approved")
-        print(f"\n  Queued ({'waiting for your approval in the Orion Approvals page' if sms_cfg.require_approval else 'approved'}):"
+        print(f"\n  Queued ({'waiting for your approval in the OS Approvals page' if sms_cfg.require_approval else 'approved'}):"
               f"\n  {body}\n  Item {item_id}\n")
     asyncio.run(go())
 
@@ -496,7 +496,7 @@ def cmd_vault(args):
 
 
 def cmd_os(args):
-    """Harvey's own sign-in to Orion, the business OS (login / status / sync / logout)."""
+    """Harvey's own sign-in to the Autom8ion Lab OS (login / status / sync / logout)."""
     import asyncio
     import getpass
 
@@ -509,25 +509,25 @@ def cmd_os(args):
 
     if action == "login":
         if not auth.is_configured():
-            print("\n  Set ORION_SUPABASE_URL and ORION_SUPABASE_ANON_KEY (and ORION_EXPECTED_EMAIL) in .env first.\n")
+            print("\n  Set OS_SUPABASE_URL and OS_SUPABASE_ANON_KEY (and OS_EXPECTED_EMAIL) in .env first.\n")
             sys.exit(1)
-        email = env.os_expected_email or input("  Harvey's Orion email: ").strip()
+        email = env.os_expected_email or input("  Harvey's OS email: ").strip()
         password = getpass.getpass(f"  Password for {email} (not stored): ")
         try:
             auth.login_password(email, password)
         except OsAuthError as e:
             print(f"\n  ✗ {e}\n")
             sys.exit(1)
-        print(f"\n  ✓ Signed in to Orion as {auth.email()}. Only the refresh token is kept: {auth.session_file}")
+        print(f"\n  ✓ Signed in to the OS as {auth.email()}. Only the refresh token is kept: {auth.session_file}")
         print("  Restart Harvey to start reporting: systemctl --user restart harvey\n")
         return
 
     if action == "logout":
-        print("\n  Signed out of Orion.\n" if auth.logout() else "\n  Not signed in.\n")
+        print("\n  Signed out of the OS.\n" if auth.logout() else "\n  Not signed in.\n")
         return
 
     if action == "status":
-        print(f"\n  Orion configured: {'yes' if auth.is_configured() else 'NO (ORION_SUPABASE_URL / ORION_SUPABASE_ANON_KEY)'}")
+        print(f"\n  OS configured: {'yes' if auth.is_configured() else 'NO (OS_SUPABASE_URL / OS_SUPABASE_ANON_KEY)'}")
         print(f"  Signed in:     {auth.email() or ('yes' if auth.is_authorized() else 'no')}")
         if auth.is_authorized():
             from harvey.integrations.os_client import OsClient, OsError
@@ -1042,7 +1042,7 @@ def main():
                      help="login with a device code (for a machine with no browser)")
     sub.set_defaults(func=cmd_microsoft)
 
-    sub = subparsers.add_parser("sms", help="Consent-gated texting (from Clara's number through Orion)")
+    sub = subparsers.add_parser("sms", help="Consent-gated texting (from Clara's number through the OS)")
     sub.add_argument("sms_action", choices=["status", "consent", "queue"])
     sub.add_argument("email", nargs="?", default="", help="the prospect's email")
     sub.add_argument("text", nargs="?", default="", help="queue: the text to send")
@@ -1057,7 +1057,7 @@ def main():
     sub.add_argument("--path", default="", help="vault folder (default: vault.path in the config)")
     sub.set_defaults(func=cmd_vault)
 
-    sub = subparsers.add_parser("os", help="Harvey's sign-in to Orion, the business OS")
+    sub = subparsers.add_parser("os", help="Harvey's sign-in to the Autom8ion Lab OS")
     sub.add_argument("os_action", choices=["login", "status", "sync", "logout"],
                      help="login: one-time password sign-in; status; sync: one report cycle now; logout")
     sub.set_defaults(func=cmd_os)

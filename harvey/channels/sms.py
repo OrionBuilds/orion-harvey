@@ -9,8 +9,8 @@ Rules, all enforced in code (a text that breaks one is cancelled or held, never 
   - one short plain message, no links but the booking link, "Reply STOP to opt out" added
   - STOP / UNSUBSCRIBE / CANCEL / END / QUIT silences the number permanently
 
-Through Orion (transport "os") the number is its Clara assistant's and Orion owns the inbound side: a reply
-is filed and answered by Clara, and a STOP lands on Orion's do-not-contact list (`dnc_numbers`), which
+Through the OS (transport "os") the number is Clara's and the OS owns the inbound side: a reply is
+filed and answered by Clara, and a STOP lands on the OS do-not-contact list (`dnc_numbers`), which
 Harvey checks before every text. So Harvey cannot learn that someone texted first: consent there is
 recorded explicitly (`harvey sms consent`), never inferred.
 """
@@ -19,7 +19,7 @@ import re
 from datetime import datetime, time as dtime, timezone
 from zoneinfo import ZoneInfo
 
-from harvey import owner, persona_guard
+from harvey import persona_guard
 from harvey.channels import Channel
 from harvey.gate import BANNED_PHRASES, MERGE_TAG_RE, URL_RE, GateResult
 from harvey.integrations.mail_provider import InboundMessage, SendResult
@@ -30,11 +30,11 @@ CONSENT_BASES = {"inbound_contact", "booked", "opted_in"}
 STOP_WORDS = {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"}
 START_WORDS = {"START", "UNSTOP", "YES"}
 FOOTER = "Reply STOP to opt out."
-# Through Orion the number is Clara's, and Clara (not Harvey) answers replies. Say so, so a reply
+# Through the OS the number is Clara's, and she (not Harvey) answers replies. Say so, so a reply
 # from a different voice is no surprise.
-OS_NOTE = f"Replies go to Clara, {owner.FIRST}'s assistant."
+OS_NOTE = "Replies go to Clara, Sean's assistant."
 MAX_BODY = 240
-ALLOWED_LINK = owner.BOOKING_URL
+ALLOWED_LINK = "https://seanrichard.com/book"
 
 
 def keyword(body: str) -> str:

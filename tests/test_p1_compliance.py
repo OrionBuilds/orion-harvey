@@ -73,7 +73,7 @@ def Cfg(**email_overrides):
     for key, value in email_overrides.items():
         setattr(email, key, value)
     return SimpleNamespace(
-        persona=SimpleNamespace(name="Jordan", email="jordan@go.example.com",
+        persona=SimpleNamespace(name="Sean", email="sean@go.example.com",
                                 company="X", role="CTO", tone="direct"),
         product=SimpleNamespace(name="P", description="d", pricing="$",
                                 key_benefits=["b"], objection_responses={}),
@@ -151,9 +151,9 @@ def test_footer_and_headers():
     assert footer.startswith("Hi.") and ADDRESS in footer and "reply STOP" in footer
     with_url = compliance.build_footer_text(ADDRESS, "https://u.example/u/abc")
     assert "https://u.example/u/abc" in with_url and "STOP" not in with_url
-    h = compliance.build_compliance_headers("https://u.example/u/abc", "jordan@go.example.com")
+    h = compliance.build_compliance_headers("https://u.example/u/abc", "sean@go.example.com")
     assert h["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
-    assert "mailto:jordan@go.example.com" in h["List-Unsubscribe"]
+    assert "mailto:sean@go.example.com" in h["List-Unsubscribe"]
     assert "<https://u.example/u/abc>" in h["List-Unsubscribe"]
 
 
@@ -550,7 +550,7 @@ async def test_gmail_provider_raises_when_the_inbox_cannot_be_read(monkeypatch):
 
 
 def test_the_gate_lets_harvey_say_it_is_an_ai_but_blocks_model_boilerplate():
-    ok = pre_send_check("jane@acme.com", "quick note", "Yes, I'm an AI assistant. Harvey, Jordan's assistant.")
+    ok = pre_send_check("jane@acme.com", "quick note", "Yes, I'm an AI assistant. Harvey, Sean's assistant.")
     assert ok.ok
     for leak in ("As an AI language model, I cannot", "As a language model I can't help"):
         assert not pre_send_check("jane@acme.com", "quick note", leak).ok

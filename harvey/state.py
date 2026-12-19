@@ -591,6 +591,19 @@ _CONVERSATION_COLUMNS = frozenset({
 })
 
 
+# How many brain calls a set of usage_events rows is. Only the Claude CLI writes several rows per
+# call (one per model in modelUsage), and those share the call's session id, duration and turn count.
+# Every other provider writes one row per call, and its session id is a logical label that many calls
+# share (the local writer logs all its calls as "harvey-writer"), so counting distinct sessions showed
+# 104 local calls as 1 (2026-12-04).
+# A row with a request_key (transcript backfill) is keyed by it; the key is unique per row.
+USAGE_CALLS_SQL = (
+    "COUNT(DISTINCT CASE WHEN request_key != '' THEN 'rk|' || request_key "
+    "WHEN provider = 'claude' AND session_id != '' "
+    "THEN session_id || '|' || duration_ms || '|' || num_turns ELSE id END)"
+)
+
+
 class StateManager:
     def __init__(self, db_path: str | None = None):
         self.db_path = db_path or str(DB_PATH)
@@ -2272,7 +2285,7 @@ class StateManager:
             return cursor.rowcount > 0
 
     _USAGE_SUM = (
-        "COUNT(DISTINCT CASE WHEN session_id != '' THEN session_id ELSE id END) AS calls, "
+        f"{USAGE_CALLS_SQL} AS calls, "
         "SUM(input_tokens) AS input_tokens, "
         "SUM(output_tokens) AS output_tokens, "
         "SUM(cache_read_tokens) AS cache_read_tokens, "

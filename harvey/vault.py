@@ -26,7 +26,6 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from harvey import owner
 from harvey.paths import PROJECT_ROOT
 
 logger = logging.getLogger("harvey.vault")
@@ -41,9 +40,9 @@ SITE_FLAGS = {
     "BLOCKS_AI_CRAWLERS": "blocks AI crawlers",
 }
 
-README = f"""# Harvey: vault
+README = """# Harvey: vault
 
-This is Harvey's memory of his outbound work for {owner.NAME}. He writes it; you read it.
+This is Harvey's memory of his outbound work for Sean Richard. He writes it; you read it.
 
 ## Structure
 

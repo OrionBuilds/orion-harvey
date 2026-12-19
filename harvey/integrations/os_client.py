@@ -1,4 +1,4 @@
-"""A small PostgREST / RPC client for Orion, under Harvey's own JWT.
+"""A small PostgREST / RPC client for the Autom8ion Lab OS, under Harvey's own JWT.
 
 Every call is made as the HarveyAgent user, so the OS's row-level security is the
 authorization gate: Harvey can only see and write what a Harvey is allowed to.
@@ -87,7 +87,7 @@ class OsClient:
 
     async def insert(self, table: str, row: dict, *, minimal: bool = False) -> dict | None:
         """minimal=True asks for nothing back: needed when the row will belong to someone else
-        (e.g. a CRM contact owned by the owner), because reading it back would be refused."""
+        (e.g. a CRM contact owned by Sean), because reading it back would be refused."""
         rows = await self._send("POST", f"/rest/v1/{table}", json=row,
                                 prefer="return=minimal" if minimal else "return=representation")
         return rows[0] if isinstance(rows, list) and rows else None

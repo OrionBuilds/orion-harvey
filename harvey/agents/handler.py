@@ -266,7 +266,7 @@ class Handler:
         text_lower = reply_text.lower()
         opted_out = any(p in text_lower for p in OPT_OUT_PATTERNS)
         route = conversation_rules.route(reply_text) if self.assistant else None
-        # Once a thread is the owner's, Harvey stops answering it. (An opt-out is still honored.)
+        # Once a thread is Sean's, Harvey stops answering it. (An opt-out is still honored.)
         if self.assistant and not opted_out and await self._append_to_held(prospect, channel, reply_text):
             return
         if opted_out:
@@ -359,12 +359,12 @@ class Handler:
             await self._hand_off_task(
                 prospect, channel, route.reason if route else "flagged for a person", reply_text)
             if self.assistant:
-                # The owner's rule: ONE brief acknowledgment, then the thread is theirs.
+                # Sean's rule: ONE brief acknowledgment, then the thread is his.
                 reason = route.reason if route else "flagged for a person"
                 await self._deliver_assistant_reply(
                     conversation_rules.ESCALATION_LINE, prospect, convo, channel,
                     reply_meta or {}, intent)
-                logger.warning(f"Handler: ESCALATED {lead_email} ({reason}); acknowledged, thread is the owner's.")
+                logger.warning(f"Handler: ESCALATED {lead_email} ({reason}); acknowledged, thread is Sean's.")
             else:
                 logger.warning(
                     f"Handler: ESCALATED reply from {lead_email} — needs human review. No auto-reply sent."
@@ -416,8 +416,8 @@ class Handler:
                     action_type="escalation", agent="handler",
                     details={"prospect_email": lead_email, "reason": handoff_reason,
                              "reply_preview": reply_text[:200]})
-                await self._hand_off_task(prospect, channel, handoff_reason or "handed to the owner", reply_text)
-                logger.warning(f"Handler: {lead_email} handed to the owner ({handoff_reason}).")
+                await self._hand_off_task(prospect, channel, handoff_reason or "handed to Sean", reply_text)
+                logger.warning(f"Handler: {lead_email} handed to Sean ({handoff_reason}).")
         elif channel == "linkedin":
             await self._queue_linkedin_reply(
                 response, prospect, convo, reply_meta or {}, intent)
@@ -459,7 +459,7 @@ class Handler:
         return TodoClient(build_graph(env), ms.todo_list)
 
     async def _hand_off_task(self, prospect, channel: str, reason: str, preview: str):
-        """Put a thread Harvey won't answer on the owner's To Do list. Never raises: a task that
+        """Put a thread Harvey won't answer on Sean's To Do list. Never raises: a task that
         can't be created must not stop reply handling (the dashboard still shows the thread)."""
         if self.todo is None or not self.todo.is_available():
             return
@@ -478,16 +478,16 @@ class Handler:
             logger.warning(f"Handler: could not add a To Do task for {prospect.full_name()}: {e}")
 
     async def _append_to_held(self, prospect, channel: str, text: str) -> bool:
-        """A thread already handed to the owner: record the new message, send nothing."""
+        """A thread already handed to Sean: record the new message, send nothing."""
         for c in await self.state.get_conversations_by_status("needs_human"):
             if c.prospect_id == prospect.id and (c.channel or "email") == channel:
                 c.thread.append(Message(sender="prospect", content=text))
                 await self.state.update_conversation(c.id, thread_json=c.thread_json())
                 await self.state.log_action(
-                    action_type="held_for_owner", agent="handler",
+                    action_type="held_for_sean", agent="handler",
                     details={"prospect": prospect.full_name(), "channel": channel,
                              "reply_preview": text[:200]})
-                logger.info(f"Handler: {prospect.full_name()} wrote again; the thread is the owner's, no reply sent.")
+                logger.info(f"Handler: {prospect.full_name()} wrote again; the thread is Sean's, no reply sent.")
                 return True
         return False
 
@@ -797,7 +797,12 @@ class Handler:
         self, response: str, prospect, convo, reply_meta: dict, intent: str
     ):
         """A LinkedIn reply goes back on LinkedIn, through the outbox like any other."""
-        require_approval = getattr(self.config.channels.linkedin, "require_approval", True)
+        li = self.config.channels.linkedin
+        if not (li.enabled and li.mode != "off"):
+            # LinkedIn is turned off (Sean runs LinkedIn through Marblism): never queue anything for it.
+            logger.info(f"Handler: LinkedIn is off; not queuing a LinkedIn reply to {prospect.full_name()}.")
+            return
+        require_approval = getattr(li, "require_approval", True)
         item_id = await self.state.add_outbox_item(
             prospect_id=prospect.id, conversation_id=convo.id, kind="reply",
             channel="linkedin", to_email="", to_ref=prospect.linkedin_url,

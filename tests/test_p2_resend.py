@@ -53,14 +53,14 @@ def cfg(**email):
     for k, v in email.items():
         setattr(e, k, v)
     return SimpleNamespace(
-        persona=SimpleNamespace(name="Jordan Example", email="jordan@go.example.com",
+        persona=SimpleNamespace(name="Sean Richard", email="sean@go.example.com",
                                 company="X", role="CTO", tone="direct"),
         channels=SimpleNamespace(email=e),
     )
 
 
 ENV = SimpleNamespace(resend_api_key="re_test", imap_host="imap.example.com", imap_port=993,
-                      imap_username="jordan@go.example.com", imap_password="pw")
+                      imap_username="sean@go.example.com", imap_password="pw")
 
 
 class FakeResend:
@@ -96,7 +96,7 @@ async def test_send_builds_the_expected_resend_request(monkeypatch):
     provider = ResendMailProvider(cfg(reply_to="inbox@go.example.com"), ENV)
     result = await provider.send_email(
         "jane@acme.com", "hello there", "Body", in_reply_to="<prev@x>",
-        headers={"List-Unsubscribe": "<mailto:jordan@go.example.com>, <https://go.example.com/u/t>",
+        headers={"List-Unsubscribe": "<mailto:sean@go.example.com>, <https://go.example.com/u/t>",
                  "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"})
 
     assert result.ok and result.provider_id == "re_msg_1"
@@ -104,7 +104,7 @@ async def test_send_builds_the_expected_resend_request(monkeypatch):
     assert req.url == "https://api.resend.com/emails"
     assert req.headers["authorization"] == "Bearer re_test"
     body = api.last_json
-    assert body["from"] == "Jordan Example <jordan@go.example.com>"
+    assert body["from"] == "Sean Richard <sean@go.example.com>"
     assert body["to"] == ["jane@acme.com"] and body["text"] == "Body"
     assert body["reply_to"] == "inbox@go.example.com"
     h = body["headers"]
@@ -197,7 +197,7 @@ async def test_a_sequence_email_carries_a_unique_unsubscribe_link_and_headers(st
     link = f"https://go.example.com/u/{token}"
     assert link in sent["text"] and ADDRESS in sent["text"]
     assert f"<{link}>" in sent["headers"]["List-Unsubscribe"]
-    assert "mailto:jordan@go.example.com" in sent["headers"]["List-Unsubscribe"]
+    assert "mailto:sean@go.example.com" in sent["headers"]["List-Unsubscribe"]
     assert sent["headers"]["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
 
     item = await state.get_outbox_item(oid)
@@ -493,13 +493,13 @@ async def test_other_software_sharing_the_resend_account_cannot_pause_or_poison_
     await sent_item(state)                      # Harvey has sent exactly one email, to jane@acme.com
     for n in range(4):
         foreign = {"type": "email.bounced", "data": {
-            "email_id": f"re_os_{n}", "to": [f"owner+t{n}@example.net"],
+            "email_id": f"re_os_{n}", "to": [f"sean+t{n}@autom8ionlab.com"],
             "bounce": {"type": "Permanent", "subType": "General",
                        "message": "550 5.7.708 Service unavailable. Access denied, traffic not accepted"}}}
         assert await webhooks.handle_resend_event(state, foreign) == "not_ours"
-    complaint = {"type": "email.complained", "data": {"email_id": "re_os_9", "to": ["admin@example.net"]}}
+    complaint = {"type": "email.complained", "data": {"email_id": "re_os_9", "to": ["admin@autom8ionlab.com"]}}
     assert await webhooks.handle_resend_event(state, complaint) == "not_ours"
 
     assert await state.get_setting("sending_paused") == ""
     assert await state.get_setting("policy_block_times", "[]") in ("", "[]")
-    assert not await state.is_suppressed("email", "admin@example.net")
+    assert not await state.is_suppressed("email", "admin@autom8ionlab.com")

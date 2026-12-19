@@ -35,7 +35,7 @@ async def mark_replied(state, prospect_id: str) -> None:
 
 
 async def mark_sent_manually(state, item_id: str) -> str:
-    """Assist mode: the owner sent this personally; record it exactly as an automated
+    """Assist mode: Sean sent this himself; record it exactly as an automated
     send would be (status, caps ledger, relationship state).
 
     Returns '' on success, else why it was refused."""

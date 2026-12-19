@@ -1,4 +1,4 @@
-"""LinkedIn channel: connection requests and messages from the owner's real account.
+"""LinkedIn channel: connection requests and messages from Sean's real account.
 
 Every limit and the circuit breaker come from ``linkedin_policy``; the
 browser work comes from ``LinkedInAutomation``. This class is the glue and

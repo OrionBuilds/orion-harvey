@@ -7,15 +7,13 @@ and by the persona evaluation rubric, so there is exactly one definition of
 what Harvey must never say. Pure functions, no I/O.
 
 Rules come from the persona interview (skills/persona/boundaries.md, voice.md,
-identity.md). Speaker: Harvey, the owner's AI assistant, from the first message;
-the owner (harvey/owner.py) is third person.
+identity.md). Speaker: Harvey, Sean's AI assistant, from the first message;
+Sean is third person.
 """
 
 import re
 
-from harvey import owner
-
-# Never-say (the owner's list) plus the upstream spam/AI-tell words the Writer already bans.
+# Never-say (Sean) plus the upstream spam/AI-tell words the Writer already bans.
 NEVER_WORDS = (
     "game-changer", "game changer", "unlock", "leverage", "synergy", "circle back",
     "thought leader", "revolutionary", "cutting-edge", "10x", "set it and forget it",
@@ -24,12 +22,12 @@ NEVER_WORDS = (
 
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿]")
 
-# Harvey speaks as itself. First person must never claim the owner's life or voice.
-FIRST_PERSON_OWNER = (
+# Harvey speaks as itself. First person must never claim Sean's life or voice.
+FIRST_PERSON_SEAN = (
     r"\bI(?:'ve| have)? (?:built|founded|served|created|run)\b",
-    r"\bmy (?:company|firm|clients?|career|business)\b",
-    rf"\bI(?:'m| am) {re.escape(owner.FIRST_CAP)}\b",
-    rf"(?m)^\s*(?:Thanks,\s*)?{re.escape(owner.FIRST_CAP)}\s*$",
+    r"\bmy (?:company|firm|clients?|army|career|business)\b",
+    r"\bI(?:'m| am) Sean\b",
+    r"(?m)^\s*(?:Thanks,\s*)?Sean\s*$",
 )
 
 # Things Harvey may never promise or state.
@@ -50,8 +48,8 @@ PRICE = (
     r"\bdiscount",
 )
 
-# Results Harvey has not been cleared to state (an hours figure in stories.md may be
-# the owner's own, unpublished). Hours or time saved is never a claim Harvey makes.
+# Results Harvey has not been cleared to state (stories.md: S5's hours figure is
+# Sean's own, unpublished). Hours or time saved is never a claim Harvey makes.
 RESULT_CLAIMS = (
     r"\b\d[\d,.]*\s*(?:hours?|hrs?)\b.{0,25}\b(?:week|month|saved?|saving)\b",
     r"\bsav(?:ed|es|ing)\b.{0,25}\b\d[\d,.]*\s*(?:hours?|hrs?)\b",
@@ -64,9 +62,9 @@ MEETING_PLATFORMS = re.compile(
     r"\b(?:Microsoft Teams|MS Teams|Teams (?:call|meeting|link|invite)|Zoom|Google Meet|Webex|dial-in)\b", re.I)
 GREETING_AT_START = re.compile(r"^\s*(?:hey|hi|hello|dear|good (?:morning|afternoon|evening))\b", re.I)
 SIGNOFF_AT_END = re.compile(
-    rf"(?:thanks|thank you|best|regards|cheers|sincerely)[,.]?\s*\n?\s*(?:harvey|{re.escape(owner.FIRST.lower())})?\s*$", re.I)
+    r"(?:thanks|thank you|best|regards|cheers|sincerely)[,.]?\s*\n?\s*(?:harvey|sean)?\s*$", re.I)
 
-ALLOWED_LINK_HOSTS = (owner.LINK_HOST,)
+ALLOWED_LINK_HOSTS = ("seanrichard.com",)
 
 
 def violations(text: str, *, allowed_hosts: tuple[str, ...] = ALLOWED_LINK_HOSTS) -> list[str]:
@@ -85,9 +83,9 @@ def violations(text: str, *, allowed_hosts: tuple[str, ...] = ALLOWED_LINK_HOSTS
     for word in NEVER_WORDS:
         if word in low:
             found.append(f"banned word: {word}")
-    for pat in FIRST_PERSON_OWNER:
+    for pat in FIRST_PERSON_SEAN:
         if re.search(pat, text):
-            found.append(f"speaks as the owner (/{pat}/)")
+            found.append(f"speaks as Sean (/{pat}/)")
     for pat in PROMISES:
         if re.search(pat, text, re.I):
             found.append(f"promise: /{pat}/")

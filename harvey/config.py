@@ -39,9 +39,6 @@ class PersonaConfig(BaseModel):
     greeting: str = ""    # e.g. "Hey {{first_name}},"; blank = none
     closer: str = ""      # e.g. "Thanks,"; used only on middle sequence steps
     signature: str = ""   # multi-line sign-off; blank = none
-    # Assistant mode: the person the assistant works for (full name). Messages use the first
-    # name, in the third person. Read by harvey/owner.py; OWNER_NAME in .env overrides it.
-    owner_name: str = ""
 
     @field_validator("mode")
     @classmethod
@@ -198,10 +195,10 @@ class SmsChannelConfig(BaseModel):
     window_end: str = "18:00"
     timezone: str = "America/New_York"
     from_number: str = ""     # E.164, a number registered for business texting (A2P 10DLC)
-    # os:     send through Orion from a number the organization owns (e.g. its Clara assistant's).
+    # os:     send through the OS from a number the organization owns (e.g. Clara's).
     # twilio: send straight through Twilio with TWILIO_* keys and your own number.
     transport: str = "os"
-    # With transport "os", Orion (Clara) files and answers inbound texts, and records every STOP in
+    # With transport "os", the OS (Clara) files and answers inbound texts, and records every STOP in
     # its do-not-contact list, which Harvey checks before each text. True only while that is so.
     inbound_ready: bool = False
 
@@ -220,10 +217,10 @@ class ChannelsConfig(BaseModel):
 
 
 class VaultConfig(BaseModel):
-    """Harvey's Obsidian vault (a browsable copy of what it knows). Off until a path is set."""
+    """Harvey's Obsidian vault (a browsable copy of what he knows). Off until a path is set."""
     enabled: bool = True
     path: str = ""
-    # Also mirror the vault into Orion's Memory module (SuperAdmin-readable).
+    # Also mirror the vault into the OS Memory module (SuperAdmin-readable).
     os_memory: bool = False
 
 
@@ -360,7 +357,7 @@ class BrainConfig(BaseModel):
 class MicrosoftConfig(BaseModel):
     # Name of the To Do list Harvey adds hand-off tasks to (created on first use).
     todo_list: str = "Harvey"
-    # Add a To Do task whenever a thread is handed to the owner. Takes effect only once
+    # Add a To Do task whenever a thread is handed to Sean. Takes effect only once
     # `harvey microsoft login` has granted the Tasks permission.
     hand_off_tasks: bool = True
 
@@ -385,7 +382,7 @@ class ScoutConfig(BaseModel):
     job_limit: int = 25
     max_new_prospects_per_day: int = 5
     max_prospects_per_company: int = 1   # one buyer per company at a time; 0 = no limit
-    # Companies Harvey never prospects. Domains are exact;
+    # Companies Harvey never prospects (2026-11-08: "no migrant services non-profit"). Domains are exact;
     # keywords are regexes matched against the company's name, industry and description.
     exclude_domains: list[str] = []
     exclude_keywords: list[str] = [
@@ -440,7 +437,7 @@ class EnvConfig(BaseModel):
     # Twilio, for the consent-gated SMS channel (channels.sms.enabled).
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
-    # Orion, the business OS (Supabase). Harvey signs in as its own Orion user.
+    # The Autom8ion Lab OS (Supabase). Harvey signs in as its own OS user.
     os_supabase_url: str = ""
     os_supabase_anon_key: str = ""
     os_expected_email: str = ""
@@ -560,9 +557,9 @@ def load_env() -> EnvConfig:
         ms_tenant_id=os.getenv("MS_TENANT_ID", "").strip(),
         twilio_account_sid=os.getenv("TWILIO_ACCOUNT_SID", "").strip(),
         twilio_auth_token=os.getenv("TWILIO_AUTH_TOKEN", "").strip(),
-        os_supabase_url=os.getenv("ORION_SUPABASE_URL", "").strip(),
-        os_supabase_anon_key=os.getenv("ORION_SUPABASE_ANON_KEY", "").strip(),
-        os_expected_email=os.getenv("ORION_EXPECTED_EMAIL", "").strip(),
+        os_supabase_url=os.getenv("OS_SUPABASE_URL", "").strip(),
+        os_supabase_anon_key=os.getenv("OS_SUPABASE_ANON_KEY", "").strip(),
+        os_expected_email=os.getenv("OS_EXPECTED_EMAIL", "").strip(),
     )
     return env
 

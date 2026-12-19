@@ -620,12 +620,12 @@ def size_in_band(band: tuple[int, int] | None, lo: int, hi: int) -> bool | None:
 
 
 class JobBoards(DiscoveryProvider):
-    """Companies with an open role that says they are buying what the owner sells.
+    """Companies with an open role that says they are buying what Sean sells.
 
     An open CTO / VP Engineering / Head of AI posting is the clearest public
     "we have a technology leadership gap" signal there is, and it costs nothing:
     python-jobspy reads Indeed's public listings (no account, no login, and
-    nothing touches the owner's LinkedIn). You get the company, the role, a size
+    nothing touches Sean's LinkedIn). You get the company, the role, a size
     band and often its real website; the role becomes the HIRING_ROLE signal.
     """
 
@@ -715,8 +715,7 @@ _INDUSTRY_A = (r"\b(bank(s|ing)?|credit union|financial|insurance|insurer|assura
                r"asset management|lending|lender|mortgage|payments?|fintech|health ?plan|"
                r"healthcare|health care|hospital|medical|clinical|payer|claims|benefits)\b")
 
-# Built-in example cohorts for job-board discovery (an AI/data seat and a technology leadership seat);
-# scout.cohorts in harvey.yaml picks which run, and none do by default. Edit them to match your ICP.
+# Cohorts from skills/persona/icp.md (updated 2026-11-04 for fractional CAIO and CTO). C is parked.
 # A live posting for a full-time seat the company has not filled is the strongest fractional buyer, and
 # unfamiliar titles ("AI Lead", "AI Enablement Lead") draw less competition, so they are searched on purpose.
 # One plain phrase per query: Indeed ignores OR/quotes and returns noise for them.

@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# One-time: create Harvey's Orion login, give it the HarveyAgent role, and sign Harvey in.
+# One-time: create Harvey's OS login, give it the HarveyAgent role, and sign Harvey in.
 #
-# Run it yourself in a terminal:
-#   HARVEY_ORION_EMAIL=harvey@yourcompany.com ORION_REPO=/path/to/orion bash scripts/create_os_login.sh
+# Run it yourself in a terminal:   bash ~/harvey/scripts/create_os_login.sh
 #
 # What it does (nothing here is printed or stored except Harvey's rotating refresh token):
 #   1. generates a random password in memory / a 0600 temp file
-#   2. inserts the auth user $HARVEY_ORION_EMAIL (no mailbox needed; it is just an identifier)
-#      into the Orion database linked in $ORION_REPO, through your logged-in `supabase` CLI
+#   2. inserts the auth user harvey@autom8ionlab.com (no mailbox needed; it is just an identifier)
+#      into the production OS database through your logged-in `supabase` CLI
 #   3. runs harvey_provision(): HarveyAgent role + pinned thread in Conversations
 #   4. signs Harvey in once with that password and keeps only the refresh token
 #      (~/.agentic-os/harvey/os-session.json, mode 600), then deletes the password
 set -euo pipefail
 
-EMAIL="${HARVEY_ORION_EMAIL:?set HARVEY_ORION_EMAIL to the login to create, e.g. harvey@yourcompany.com}"
-OS_REPO="${ORION_REPO:?set ORION_REPO to your Orion checkout (linked with supabase link)}"
-HARVEY="${HARVEY_HOME:-$(cd "$(dirname "$0")/.." && pwd)}"
+EMAIL="harvey@autom8ionlab.com"
+OS_REPO="/mnt/client-projects/Autom8ion Lab/a8l-os"
+HARVEY="$HOME/harvey"
 
 umask 077
 WORK="$(mktemp -d)"
@@ -64,7 +63,7 @@ auth.login_password(sys.argv[2], pw)
 print(f"Signed in as {auth.email()}. Only the refresh token was kept.")
 PY
 
-systemctl --user restart harvey 2>/dev/null || echo "Restart Harvey however you run it."
+systemctl --user restart harvey
 sleep 3
 python -m harvey os status
-echo "Done. The Harvey page and its thread should appear in Orion within a minute."
+echo "Done. The Harvey page and his thread should appear in the OS within a minute."

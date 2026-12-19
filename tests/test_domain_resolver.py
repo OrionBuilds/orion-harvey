@@ -13,9 +13,9 @@ def test_candidate_hosts_drop_legal_words_and_stay_bounded():
 
 
 def test_page_must_name_the_company_and_not_be_parked():
-    assert dr.page_matches("Fabrikam Health", "<title>Fabrikam Health | Care</title><body>welcome</body>")
-    assert not dr.page_matches("Fabrikam Health", "<title>Other</title><body>nothing</body>")
-    assert not dr.page_matches("Fabrikam Health", "<title>Fabrikam Health</title><body>This domain is for sale</body>")
+    assert dr.page_matches("Kivo Health", "<title>Kivo Health | Care</title><body>welcome</body>")
+    assert not dr.page_matches("Kivo Health", "<title>Other</title><body>nothing</body>")
+    assert not dr.page_matches("Kivo Health", "<title>Kivo Health</title><body>This domain is for sale</body>")
     # short names need to be in the title, not just somewhere in the page
     assert not dr.page_matches("POSH", "<title>Home</title><body>posh things posh</body>")
     assert dr.page_matches("POSH", "<title>POSH - events</title>")
@@ -37,9 +37,9 @@ def _transport(pages: dict[str, tuple[int, str, str | None]]):
 @pytest.mark.asyncio
 async def test_resolves_confirmed_site_and_rejects_redirect_to_marketplace():
     pages = {
-        "fabrikamhealth.com": (200, "<title>Fabrikam Health</title>", None),
+        "kivohealth.com": (200, "<title>Kivo Health</title>", None),
         "latent.com": (302, "", "https://namepros.com/"),
         "namepros.com": (200, "<title>Latent for sale</title>", None),
     }
-    out = await dr.resolve_many({"1": "Fabrikam Health", "2": "LATENT"}, transport=_transport(pages))
-    assert out == {"1": "fabrikamhealth.com"}
+    out = await dr.resolve_many({"1": "Kivo Health", "2": "LATENT"}, transport=_transport(pages))
+    assert out == {"1": "kivohealth.com"}

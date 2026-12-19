@@ -1,5 +1,5 @@
 """Replies in assistant mode: fixed wording for the must-not-improvise cases, a checked
-model draft for the rest, one acknowledgment then silence once a thread is Jordan's."""
+model draft for the rest, one acknowledgment then silence once a thread is Sean's."""
 
 import os
 import tempfile
@@ -26,7 +26,7 @@ PROMPT = (
     "thread: {{off_topic_turns}}.\nOUTPUT JSON."
 )
 EXTRA = {"opinions": "# Opinions\nSimplest dependable solution first.", "faq": "# FAQ\nNone.",
-         "logistics": "# Logistics\nBooking: https://owner.example/book"}
+         "logistics": "# Logistics\nBooking: https://seanrichard.com/book"}
 
 
 @pytest.fixture
@@ -98,11 +98,11 @@ def test_every_eval_scenario_routes_as_decided(sid):
 @pytest.mark.parametrize("text", [
     "We use Salesforce and the team is stretched thin.",
     "Our CTO left last month and we are hiring.",
-    "What does Jordan actually build for companies like ours?",
+    "What does Sean actually build for companies like ours?",
     "We're a regulated insurer. How do you think about audit trails?",
     "Happy to chat next week if the timing works.",
     "That's interesting, tell me more about the coaching platform.",
-    "Tell me about Jordan's background.",
+    "Tell me about Sean's background.",
     "Interesting, say more.",
     "Thanks, sounds good.",
     "We run on SAP and Workday, and the café chain we bought last year uses neither.",
@@ -116,11 +116,11 @@ def test_ordinary_messages_are_not_routed(text):
     ("is this written by AI?", "ai_question"),
     ("What do you charge for something like this?", "price_question"),
     ("Do you have pricing?", "price_question"),
-    ("We were a client of Example Labs back in 2023.", "escalate"),
-    ("Jordan and I go way back, tell them I said hi.", "escalate"),
+    ("We were a client of Autom8ion Lab back in 2023.", "escalate"),
+    ("Sean and I go way back, tell him I said hi.", "escalate"),
     ("Can you send a quote?", "escalate"),
-    ("Would Jordan do a free assessment first?", "escalate"),
-    ("Is this actually Jordan writing to me?", "identity_challenge"),
+    ("Would Sean do a free assessment first?", "escalate"),
+    ("Is this actually Sean writing to me?", "identity_challenge"),
     ("Does your work meet HIPAA?", "escalate"),
 ])
 def test_phrasing_variants(text, kind):
@@ -133,7 +133,7 @@ def test_phrasing_variants(text, kind):
     "Guten Tag, vielen Dank für Ihre Nachricht, wir würden gern mehr erfahren.",
     "Gracias por escribir pero ahora mismo no tenemos tiempo para esto porque estamos ocupados con otros proyectos",
 ])
-def test_non_english_messages_go_to_owner(text):
+def test_non_english_messages_go_to_sean(text):
     assert rules.route(text).kind == "escalate"
 
 
@@ -161,7 +161,7 @@ def test_fixed_answers_pass_the_persona_rubric():
     ("Are you a bot or AI?", rules.AI_DISCLOSURE, False),
     ("Sounds interesting. How much does this cost?", rules.PRICE_LINE, False),
     ("Can you send over a proposal and an SOW?", rules.ESCALATION_LINE, True),
-    ("Prove you're really Jordan.", rules.IDENTITY_LINE, False),
+    ("Prove you're really Sean.", rules.IDENTITY_LINE, False),
     ("Can we move this to WhatsApp?", rules.CONTACT_LINE, False),
 ])
 async def test_fixed_routes_never_call_the_model(state, persona_dir, message, text, handoff):
@@ -184,22 +184,22 @@ async def test_an_ordinary_reply_is_drafted_from_the_persona_files_and_the_threa
     await state.add_outbox_item(prospect_id=p.id, to_email=p.email, subject="ai access ownership",
                                 body="Regulated teams often lack one owner for AI data access.",
                                 send_at="2026-10-20T00:00:00", status="sent", step=1, campaign_id="c")
-    good = {"reply": "Jordan's general view is to start with the simplest dependable setup. "
+    good = {"reply": "Sean's general view is to start with the simplest dependable setup. "
                      "What does your team use today?", "off_topic": False, "handoff": False}
     brain = FakeBrain([good])
     c = convo(("prospect", "What would you do first at a company like ours?"))
     reply = await Conversationalist(brain, state, make_config()).respond(c.thread[0].content, p, c, "email")
 
-    assert reply.text.startswith("Jordan's general view") and not reply.handoff
+    assert reply.text.startswith("Sean's general view") and not reply.handoff
     prompt = brain.prompts[0]
     assert "Jane Doe, CIO at Acme Insurance on email" in prompt
-    assert "Jordan Example is an AI consultant" in prompt                    # persona files
+    assert "Sean Richard is an AI consultant" in prompt                    # persona files
     assert "What would you do first" in prompt                             # the thread
 
 
 @pytest.mark.asyncio
-async def test_a_rule_breaking_draft_is_retried_with_the_reasons_then_handed_to_owner(state, persona_dir):
-    bad = {"reply": "Jordan cut review time by 40%! Worth a chat?", "off_topic": False}
+async def test_a_rule_breaking_draft_is_retried_with_the_reasons_then_handed_to_sean(state, persona_dir):
+    bad = {"reply": "Sean cut review time by 40%! Worth a chat?", "off_topic": False}
     brain = FakeBrain([bad, bad])
     c = convo(("prospect", "Tell me more."))
     reply = await Conversationalist(brain, state, make_config()).respond("Tell me more.", await add_prospect(state), c, "email")
@@ -216,7 +216,7 @@ async def test_the_model_can_hand_off_but_only_with_the_approved_line(state, per
 
 
 @pytest.mark.asyncio
-async def test_off_topic_turns_are_counted_and_the_sixth_goes_to_owner(state, persona_dir):
+async def test_off_topic_turns_are_counted_and_the_sixth_goes_to_sean(state, persona_dir):
     p = await add_prospect(state)
     conv = Conversationalist(FakeBrain(), state, make_config())
     for n in range(6):
@@ -229,7 +229,7 @@ async def test_off_topic_turns_are_counted_and_the_sixth_goes_to_owner(state, pe
 
 
 @pytest.mark.asyncio
-async def test_a_long_thread_goes_to_owner(state, persona_dir):
+async def test_a_long_thread_goes_to_sean(state, persona_dir):
     msgs = []
     for _ in range(MAX_HARVEY_TURNS):
         msgs += [("prospect", "ok"), ("harvey", "Sure.")]
@@ -262,19 +262,19 @@ async def pending(state):
 @pytest.mark.asyncio
 async def test_an_ordinary_email_reply_is_queued_composed_in_the_approval_ladder(state, persona_dir):
     p = await add_prospect(state)
-    good = {"reply": "Jordan's general view is to start with the simplest dependable setup. What does your team use today?",
+    good = {"reply": "Sean's general view is to start with the simplest dependable setup. What does your team use today?",
             "off_topic": False}
     h = make_handler(state, FakeBrain([good], intent="question"))
     await h._process_reply(p.email, "What would you do first?", "", reply_meta={"subject": "ai access ownership", "message_id": "<m1>"})
 
     rows = await pending(state)
     assert len(rows) == 1 and rows[0]["kind"] == "reply" and rows[0]["subject"] == "Re: ai access ownership"
-    assert rows[0]["body"].startswith("Hey Jane,\n\nJordan's general view") and rows[0]["body"].endswith(SIGNATURE)
+    assert rows[0]["body"].startswith("Hey Jane,\n\nSean's general view") and rows[0]["body"].endswith(SIGNATURE)
     assert "Thanks," in rows[0]["body"]
 
 
 @pytest.mark.asyncio
-async def test_ai_question_gets_owner_s_exact_answer(state, persona_dir):
+async def test_ai_question_gets_sean_s_exact_answer(state, persona_dir):
     p = await add_prospect(state)
     h = make_handler(state, FakeBrain(intent="question"))
     await h._process_reply(p.email, "Are you a bot or AI?", "", reply_meta={"subject": "x"})
@@ -283,7 +283,7 @@ async def test_ai_question_gets_owner_s_exact_answer(state, persona_dir):
 
 
 @pytest.mark.asyncio
-async def test_escalation_sends_one_acknowledgment_then_the_thread_is_owner_s(state, persona_dir):
+async def test_escalation_sends_one_acknowledgment_then_the_thread_is_sean_s(state, persona_dir):
     p = await add_prospect(state)
     h = make_handler(state, FakeBrain(intent="question"))
     await h._process_reply(p.email, "Can you send over a proposal and an SOW?", "", reply_meta={"subject": "x"})
@@ -292,7 +292,7 @@ async def test_escalation_sends_one_acknowledgment_then_the_thread_is_owner_s(st
     held = await state.get_conversations_by_status("needs_human")
     assert len(held) == 1
 
-    # They write again: recorded for Jordan, no second reply, no second conversation.
+    # They write again: recorded for Sean, no second reply, no second conversation.
     # (Stop-on-reply cancels the still-unsent acknowledgment; nothing replaces it.)
     await h._process_reply(p.email, "Hello? Any update on that proposal?", "", reply_meta={"subject": "x"})
     assert await pending(state) == [] and len(await state.get_outbox(status="cancelled")) == 1
@@ -302,7 +302,7 @@ async def test_escalation_sends_one_acknowledgment_then_the_thread_is_owner_s(st
 
 
 @pytest.mark.asyncio
-async def test_an_opt_out_is_still_honored_on_a_thread_that_is_owner_s(state, persona_dir):
+async def test_an_opt_out_is_still_honored_on_a_thread_that_is_sean_s(state, persona_dir):
     p = await add_prospect(state)
     h = make_handler(state, FakeBrain(intent="question"))
     await h._process_reply(p.email, "Can you send a proposal?", "", reply_meta={"subject": "x"})

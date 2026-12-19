@@ -1,21 +1,18 @@
 #!/usr/bin/env bash
-# One-time: put Harvey's Obsidian vault into Orion's Memory module, next to FRIDAY and CLARA.
+# One-time: put Harvey's Obsidian vault into the OS Memory module, next to FRIDAY and CLARA.
 #
-#   ORION_REPO=/path/to/orion ORION_PROJECT_REF=<supabase-project-ref> bash scripts/enable_os_memory.sh
-#
-# ORION_REPO is an Orion checkout (linked with `supabase link`) on a branch that carries the
-# harvey_memory migration; ORION_WORKTREE defaults to it.
+#   bash ~/harvey/scripts/enable_os_memory.sh
 #
 # In the order that cannot break anything:
 #   1. apply migration 20261103000000 (vault tables accept 'harvey'; HarveyAgent gets memory.sync)
 #   2. deploy the vault-sync edge function (accepts the 'harvey' vault)
-#   3. push the Orion branch to main (the Memory page gets its Harvey tab; your host deploys it)
-#   4. turn on vault.os_memory in Harvey's config, restart it, and run the first sync
+#   3. push the OS branch to main (the Memory page gets its Harvey tab; Netlify deploys it)
+#   4. turn on vault.os_memory in Harvey's config, restart him, and run the first sync
 set -euo pipefail
 
-REF="${ORION_PROJECT_REF:?set ORION_PROJECT_REF to your Supabase project ref}"
-OS="${ORION_REPO:?set ORION_REPO to your Orion checkout}"
-WT="${ORION_WORKTREE:-$OS}"
+REF="uscpncgnkmjirbrpidgu"
+OS="/mnt/client-projects/Autom8ion Lab/a8l-os"
+WT="/mnt/client-projects/Autom8ion Lab/a8l-os-wt-harvey"
 MIG="$WT/supabase/migrations/20261103000000_harvey_memory.sql"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
@@ -29,11 +26,11 @@ echo "1/4 Applying the migration..."
 echo "2/4 Deploying vault-sync..."
 (cd "$WT" && supabase functions deploy vault-sync --project-ref "$REF" --yes)
 
-echo "3/4 Pushing the Orion branch to main..."
+echo "3/4 Pushing the OS branch to main..."
 (cd "$WT" && git fetch -q origin && git rebase origin/main && git push origin HEAD:main)
 
 echo "4/4 Turning it on in Harvey and syncing..."
-cd "${HARVEY_HOME:-$(cd "$(dirname "$0")/.." && pwd)}"
+cd "$HOME/harvey"
 python3 - <<'PY'
 import re, pathlib
 p = pathlib.Path("harvey.local.yaml"); s = p.read_text()
@@ -43,7 +40,7 @@ if "os_memory" not in s:
 PY
 source .venv/bin/activate
 python -m harvey os sync >/dev/null
-systemctl --user restart harvey 2>/dev/null || echo "Restart Harvey however you run it."
+systemctl --user restart harvey
 sleep 8
 python - <<'PY'
 import asyncio
@@ -57,4 +54,4 @@ async def main():
     print("Memory sync:", await sync_to_os(OsClient(OsAuth.from_env(load_env())), Path(cfg.vault.path)))
 asyncio.run(main())
 PY
-echo "Done. Open Orion, Memory, Harvey tab."
+echo "Done. Open the OS, Memory, Harvey tab."

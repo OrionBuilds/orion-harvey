@@ -25,7 +25,7 @@ BANNED_PHRASES = (
     "in today's fast-paced world", "game-changer", "game changer",
     "cutting-edge solution", "revolutionize your", "unlock your",
     "supercharge your",
-    # AI-slop vocabulary that reads as templated
+    # AI-slop vocabulary that reads as templated (2026-11-04, skills/persona/positioning.md)
     "spearheaded", "transformative", "leveraged", "results-driven", "proven track record",
     "synergy", "synergies",
     # Boilerplate leaking out of a model refusing or hedging. Harvey itself

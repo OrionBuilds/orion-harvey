@@ -162,3 +162,48 @@ def test_parse_window():
     assert _parse_window({"utilization": "bad"}) is None
     assert _parse_window(None) is None
     assert _parse_window({"utilization": 0})["utilization"] == 0.0
+
+
+@pytest.mark.asyncio
+async def test_one_row_providers_count_every_call(state):
+    # The local writer logs every call under one logical session ("harvey-writer"); Codex can reuse a
+    # thread. Each of their rows is its own call: 3 local calls must not collapse into 1 (2026-12-04).
+    for i in range(3):
+        await state.record_usage_event(
+            agent="writer", session_id="harvey-writer", model="qwen3.8-27b",
+            output_tokens=100, duration_ms=1000 + i, num_turns=1, source="local", provider="local",
+        )
+    await state.record_usage_event(
+        agent="writer", session_id="thread-1", model="gpt-5", output_tokens=7,
+        num_turns=1, source="codex_app_server", provider="codex",
+    )
+    await state.record_usage_event(
+        agent="writer", session_id="thread-1", model="gpt-5", output_tokens=7,
+        num_turns=1, source="codex_app_server", provider="codex",
+    )
+    totals = await state.usage_totals()
+    assert totals["today"]["calls"] == 5
+    by_provider = {r["provider"]: r for r in await state.usage_by_provider(days=7)}
+    assert by_provider["local"]["calls"] == 3
+    assert by_provider["codex"]["calls"] == 2
+
+
+@pytest.mark.asyncio
+async def test_claude_calls_resuming_one_session_count_separately(state):
+    # Two separate Claude calls on one resumed session (different durations) are two calls; the
+    # per-model rows of a single call (same duration and turns) are still one.
+    await state.record_usage_event(agent="handler", session_id="s", model="claude-opus-4-8", duration_ms=900, num_turns=2)
+    await state.record_usage_event(agent="handler", session_id="s", model="claude-haiku-4-5", duration_ms=900, num_turns=2)
+    await state.record_usage_event(agent="handler", session_id="s", model="claude-opus-4-8", duration_ms=1500, num_turns=1)
+    rows = {r["agent"]: r for r in await state.usage_by_agent(days=7)}
+    assert rows["handler"]["calls"] == 2
+
+
+@pytest.mark.asyncio
+async def test_backfilled_rows_count_by_request_key(state):
+    # Backfilled Claude rows carry a request_key and zero duration/turns; two requests on one session
+    # are two calls, not one.
+    await state.record_usage_event(agent="writer", session_id="s", request_key="msg_1:req_1", model="claude-opus-4-8")
+    await state.record_usage_event(agent="writer", session_id="s", request_key="msg_2:req_2", model="claude-opus-4-8")
+    rows = {r["agent"]: r for r in await state.usage_by_agent(days=7)}
+    assert rows["writer"]["calls"] == 2

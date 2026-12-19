@@ -53,10 +53,10 @@ def client(tmp_path, memory):
 def vault(tmp_path):
     v = tmp_path / "HARVEY"
     for rel, text in {
-        "Home.md": "# Harvey\n[[Pipeline]] and [[Prospects/Ben Sample - Northwind|Ben]]",
-        "Pipeline.md": "# Pipeline\n- [[Prospects/Ben Sample - Northwind]]",
-        "Prospects/Ben Sample - Northwind.md": "# Ben Sample\nat [[Companies/Northwind]]",
-        "Companies/Northwind.md": "# Northwind\n[[Nobody]] [[Northwind]]",
+        "Home.md": "# Harvey\n[[Pipeline]] and [[Prospects/Ben Johnston - Kapitus|Ben]]",
+        "Pipeline.md": "# Pipeline\n- [[Prospects/Ben Johnston - Kapitus]]",
+        "Prospects/Ben Johnston - Kapitus.md": "# Ben Johnston\nat [[Companies/Kapitus]]",
+        "Companies/Kapitus.md": "# Kapitus\n[[Nobody]] [[Kapitus]]",
         "Notes/private.md": "# My private thought",
         ".obsidian/workspace.md": "# config",
     }.items():
@@ -67,12 +67,12 @@ def vault(tmp_path):
 
 def test_only_generated_notes_are_collected_and_links_resolve_inside_the_vault(vault):
     notes = collect(vault)
-    assert set(notes) == {"Home.md", "Pipeline.md", "Prospects/Ben Sample - Northwind.md", "Companies/Northwind.md"}
+    assert set(notes) == {"Home.md", "Pipeline.md", "Prospects/Ben Johnston - Kapitus.md", "Companies/Kapitus.md"}
     assert not any(p.startswith("Notes/") or ".obsidian" in p for p in notes)
-    assert sorted(notes["Home.md"]["links"]) == ["Pipeline.md", "Prospects/Ben Sample - Northwind.md"]
-    assert notes["Companies/Northwind.md"]["links"] == []                 # unresolved and self links dropped
-    assert notes["Prospects/Ben Sample - Northwind.md"]["links"] == ["Companies/Northwind.md"]
-    assert notes["Home.md"]["title"] == "Harvey" and notes["Companies/Northwind.md"]["folder"] == "Companies"
+    assert sorted(notes["Home.md"]["links"]) == ["Pipeline.md", "Prospects/Ben Johnston - Kapitus.md"]
+    assert notes["Companies/Kapitus.md"]["links"] == []                 # unresolved and self links dropped
+    assert notes["Prospects/Ben Johnston - Kapitus.md"]["links"] == ["Companies/Kapitus.md"]
+    assert notes["Home.md"]["title"] == "Harvey" and notes["Companies/Kapitus.md"]["folder"] == "Companies"
     assert notes["Home.md"]["hash"] == hashlib.sha256((vault / "Home.md").read_bytes()).hexdigest()
 
 
@@ -95,9 +95,9 @@ async def test_a_note_removed_from_the_vault_is_removed_from_memory(vault, tmp_p
     memory = FakeMemory()
     c = client(tmp_path, memory)
     await sync_to_os(c, vault)
-    (vault / "Companies" / "Northwind.md").unlink()
+    (vault / "Companies" / "Kapitus.md").unlink()
     result = await sync_to_os(c, vault)
-    assert result["removed"] == 1 and "Companies/Northwind.md" not in memory.notes
+    assert result["removed"] == 1 and "Companies/Kapitus.md" not in memory.notes
 
 
 @pytest.mark.asyncio

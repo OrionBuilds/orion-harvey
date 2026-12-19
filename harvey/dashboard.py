@@ -24,6 +24,7 @@ from fastapi.responses import (
 logger = logging.getLogger("harvey.dashboard")
 
 from harvey.paths import PROJECT_ROOT  # noqa: E402
+from harvey.state import USAGE_CALLS_SQL  # noqa: E402
 DB_PATH = PROJECT_ROOT / "data" / "harvey.db"
 ENV_FILE = PROJECT_ROOT / ".env"
 CONFIG_FILE = PROJECT_ROOT / "harvey.yaml"
@@ -682,7 +683,7 @@ async def get_stats():
 
 
 _USAGE_SUM = (
-    "COUNT(DISTINCT CASE WHEN session_id != '' THEN session_id ELSE id END) AS calls, "
+    f"{USAGE_CALLS_SQL} AS calls, "
     "COALESCE(SUM(input_tokens), 0) AS input_tokens, "
     "COALESCE(SUM(output_tokens), 0) AS output_tokens, "
     "COALESCE(SUM(cache_read_tokens), 0) AS cache_read_tokens, "

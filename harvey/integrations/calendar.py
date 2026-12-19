@@ -17,7 +17,6 @@ import logging
 from datetime import datetime, time as dtime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from harvey import owner
 from harvey.integrations.ms_auth import MicrosoftAuthError
 from harvey.integrations.ms_graph import GraphClient, GraphError
 
@@ -163,5 +162,5 @@ class CalendarClient:
             logger.warning("book_meeting called with an unreadable slot.")
             return False
         event = await self.create_event(
-            f"Conversation with {owner.NAME}", start, end, attendees=[prospect_email])
+            "Conversation with Sean Richard", start, end, attendees=[prospect_email])
         return event is not None

@@ -1,4 +1,4 @@
-"""The Writer in assistant mode: drafts as Harvey, checked against Jordan's rules,
+"""The Writer in assistant mode: drafts as Harvey, checked against Sean's rules,
 retried once, composed (greeting + sign-off) in code, refused without persona files."""
 
 import os
@@ -20,12 +20,12 @@ from harvey.models.prospect import Prospect
 from harvey.persona import compose_email, load_persona_context
 from harvey.state import StateManager
 
-SIGNATURE = "Harvey\nJordan Example's AI assistant"
+SIGNATURE = "Harvey\nSean Richard's AI assistant"
 PERSONA_TEXT = {
-    "identity": "# Identity\nJordan Example is an AI consultant and fractional CTO.",
+    "identity": "# Identity\nSean Richard is an AI consultant and fractional CTO. Army veteran.",
     "icp": "# ICP\nRegulated mid-market. Cohort A: 250 to 2,500 employees.",
     "offers_pricing": "# Offers\nAssessment, implementation, fractional CTO. Scoped per engagement.",
-    "stories": ("# Stories\nS1 Acme Capital: \"Jordan built an AI coaching platform for a financial advisory "
+    "stories": ("# Stories\nS1 MDRN Capital: \"Sean built an AI coaching platform for a financial advisory "
                 "firm that scores calls against the firm's own standards.\" Published gate: 85% agreement."),
     "voice": "# Voice\nShort and plain.",
     "boundaries": "# Boundaries\nNever quote a price.",
@@ -33,7 +33,7 @@ PERSONA_TEXT = {
 
 
 def make_config(**persona):
-    base = dict(name="Harvey", company="Jordan Example", role="AI assistant to Jordan Example",
+    base = dict(name="Harvey", company="Sean Richard", role="AI assistant to Sean Richard",
                 email="harvey@go.example.com", linkedin="", tone="plain, direct",
                 mode="assistant", greeting="Hey {{first_name}},", closer="Thanks,", signature=SIGNATURE)
     base.update(persona)
@@ -81,11 +81,11 @@ EMAIL_1 = {"step": 1, "subject": "ai access ownership",
            "body": ("Regulated teams adopting AI often lack one owner for data access and audit trails. "
                     "Is that a gap at Acme Insurance?")}
 EMAIL_2 = {"step": 2, "subject": "a different angle",
-           "body": ("Another angle: who approves what an AI system is allowed to do. Jordan built an AI coaching "
+           "body": ("Another angle: who approves what an AI system is allowed to do. Sean built an AI coaching "
                     "platform for a financial advisory firm that scores calls against the firm's own standards. "
-                    "A short conversation with Jordan would cover it:\nhttps://owner.example/book")}
+                    "A short conversation with Sean would cover it:\nhttps://seanrichard.com/book")}
 EMAIL_3 = {"step": 3, "subject": "closing the loop",
-           "body": "Looks like the timing is off, so I'll leave it here. Jordan is around if it becomes a priority."}
+           "body": "Looks like the timing is off, so I'll leave it here. Sean is around if it becomes a priority."}
 GOOD_SEQ = {"emails": [EMAIL_1, EMAIL_2, EMAIL_3]}
 SELF_1 = {"subject": "ai rollout ownership", "body": "Teams rolling out AI often lack one owner. Is that you?"}
 
@@ -153,15 +153,15 @@ def test_persona_files_report_what_is_missing(persona_dir):
 @pytest.mark.parametrize("body, fragment", [
     ("Hey Jane, regulated teams need an owner.", "own greeting"),
     ("Regulated teams need an owner.\n\nThanks,\nHarvey", "own sign-off"),
-    ("Jordan helped cut review time by 40% last year.", "number not in the provided facts: 40%"),
-    ("Jordan built this in 12 weeks.", "number not in the provided facts: 12"),
+    ("Sean helped cut review time by 40% last year.", "number not in the provided facts: 40%"),
+    ("Sean built this in 12 weeks.", "number not in the provided facts: 12"),
     ("Engagements start at $5,000 a month.", "price"),
-    ("I built an AI coaching platform.", "speaks as the owner"),
-    ("Jordan guarantees compliance.", "promise"),
-    ("Book here: https://calendly.com/jordan", "link outside"),
-    ("Harvey here, Jordan's AI assistant. Regulated teams need an owner.", "introduces Harvey"),
-    ("Jordan can talk it through in 15 minutes.", "meeting length"),
-    ("Jordan has a 20-30 min slot.", "meeting length"),
+    ("I built an AI coaching platform.", "speaks as Sean"),
+    ("Sean guarantees compliance.", "promise"),
+    ("Book here: https://calendly.com/sean", "link outside"),
+    ("Harvey here, Sean's AI assistant. Regulated teams need an owner.", "introduces Harvey"),
+    ("Sean can talk it through in 15 minutes.", "meeting length"),
+    ("Sean has a 20-30 min slot.", "meeting length"),
     ("Let's do a Zoom call.", "meeting platform"),
 ])
 def test_draft_problems(body, fragment):
@@ -170,7 +170,7 @@ def test_draft_problems(body, fragment):
 
 def test_numbers_that_appear_in_the_facts_are_allowed():
     ok = persona_guard.draft_problems(
-        "Jordan's published quality gate is 85% agreement.", allowed_text="Published gate: 85% agreement.")
+        "Sean's published quality gate is 85% agreement.", allowed_text="Published gate: 85% agreement.")
     assert ok == []
 
 
@@ -184,16 +184,16 @@ async def test_sequence_is_checked_composed_and_uses_the_assistant_prompt(state,
     assert [e["subject"] for e in emails] == ["ai access ownership", "a different angle", "closing the loop"]
     assert all(e["body"].startswith("Hey Jane,\n\n") and e["body"].endswith(SIGNATURE) for e in emails)
     assert "Thanks," not in emails[0]["body"] and "Thanks," in emails[1]["body"] and "Thanks," not in emails[2]["body"]
-    assert "https://owner.example/book" in emails[1]["body"]
+    assert "https://seanrichard.com/book" in emails[1]["body"]
     prompt = brain.prompts[0]
-    assert "You write cold outreach emails on Jordan Example's behalf" in prompt
-    assert "THE OWNER'S PERSONA FILES" in prompt and "Acme Insurance" in prompt
+    assert "You write cold outreach emails on Sean Richard's behalf" in prompt
+    assert "SEAN'S PERSONA FILES" in prompt and "Acme Insurance" in prompt
     assert "{{" not in prompt.replace("{{first_name}}", "").replace("{{company}}", "").replace("{{title}}", "")
 
 
 @pytest.mark.asyncio
 async def test_a_rule_breaking_sequence_is_retried_once_with_the_reasons(state, persona_dir):
-    bad = seq(e1_body="Jordan cut review time by 40%! A game-changer. Worth a chat?")
+    bad = seq(e1_body="Sean cut review time by 40%! A game-changer. Worth a chat?")
     writer, brain = writer_for(state, [bad, GOOD_SEQ])
     emails = await writer._draft_assistant_sequence(await prospect(state))
 
@@ -218,23 +218,23 @@ LONG = "word " * 45
 @pytest.mark.parametrize("changes, fragment", [
     (dict(e1_subject="Ai Access"), "lowercase"),
     (dict(e1_subject="one"), "2 to 5 words"),
-    (dict(e1_body="Teams lack an owner for AI. Jordan built a platform. Is that you?"), "must not mention Jordan"),
-    (dict(e1_body="Teams lack an owner for AI. Is that you, and is a short conversation useful?"), "must not mention Jordan"),
-    (dict(e1_body="Teams lack an owner for AI. See https://owner.example/book. Is that you?"), "no link"),
+    (dict(e1_body="Teams lack an owner for AI. Sean built a platform. Is that you?"), "must not mention Sean"),
+    (dict(e1_body="Teams lack an owner for AI. Is that you, and is a short conversation useful?"), "must not mention Sean"),
+    (dict(e1_body="Teams lack an owner for AI. See https://seanrichard.com/book. Is that you?"), "no link"),
     (dict(e1_body="word " * 80 + "Is that you?"), "under 75 words"),
     (dict(e1_body="Teams lack an owner for AI."), "email 1 needs exactly one question"),
     (dict(e1_body="Who owns it? And who approves it?"), "email 1 needs exactly one question"),
-    (dict(e2_body="Jordan built an AI coaching platform for a financial advisory firm. Want to talk?"),
+    (dict(e2_body="Sean built an AI coaching platform for a financial advisory firm. Want to talk?"),
      "must contain the booking link"),
-    (dict(e2_body="Jordan built it for an advisory firm. Does that fit? https://owner.example/book"),
+    (dict(e2_body="Sean built it for an advisory firm. Does that fit? https://seanrichard.com/book"),
      "must not ask a question"),
-    (dict(e2_body="A short conversation would cover it: https://owner.example/book"), "must name Jordan"),
-    (dict(e2_body="Jordan can talk it through: https://owner.example/book and https://example.com"),
+    (dict(e2_body="A short conversation would cover it: https://seanrichard.com/book"), "must name Sean"),
+    (dict(e2_body="Sean can talk it through: https://seanrichard.com/book and https://example.com"),
      "more than one link"),
     (dict(e3_body="Timing seems off. Should I leave the door open?"), "must not ask a question"),
     (dict(e3_body=LONG), "under 40 words"),
-    (dict(e3_body="Jordan is around: https://owner.example/book"), "must contain no link"),
-    (dict(e3_body="Jordan's work saved 15 hours a week at one client. The door is open."), "unapproved result claim"),
+    (dict(e3_body="Sean is around: https://seanrichard.com/book"), "must contain no link"),
+    (dict(e3_body="Sean's work saved 15 hours a week at one client. The door is open."), "unapproved result claim"),
     (dict(e3_subject="a different angle"), "subjects must differ"),
     (dict(e3_body="Regulated teams adopting AI often lack one owner for data access and audit trails."),
      "repeats across emails"),
@@ -265,7 +265,7 @@ async def test_run_stages_three_personal_emails_on_the_day_0_3_7_schedule(state,
     rows = sorted(await state.get_outbox(status="pending_review"), key=lambda r: r["step"])
     assert [r["step"] for r in rows] == [1, 2, 3] and {r["prospect_id"] for r in rows} == {p.id}
     assert rows[0]["body"].startswith("Hey Jane,") and rows[0]["body"].endswith(SIGNATURE)
-    assert "owner.example/book" not in rows[0]["body"] and "owner.example/book" in rows[1]["body"]
+    assert "seanrichard.com/book" not in rows[0]["body"] and "seanrichard.com/book" in rows[1]["body"]
     days = [datetime.fromisoformat(r["send_at"]) for r in rows]
     assert [round((d - days[0]).total_seconds() / 86400) for d in days] == [0, 3, 7]
     assert len(brain.prompts) == 1                                   # one call for all three emails
@@ -363,10 +363,10 @@ async def test_email_gate_enforces_the_persona_rules_on_what_will_be_sent(state)
     assert ok.ok, ok.reasons
 
     for body in ("I built a platform for a financial firm. Is that you?",
-                 "Jordan guarantees compliance. Is that you?",
+                 "Sean guarantees compliance. Is that you?",
                  "Engagements start at $5,000. Is that you?",
                  "This is a game-changer. Is that you?",
-                 "See https://calendly.com/jordan for time. Is that you?"):
+                 "See https://calendly.com/sean for time. Is that you?"):
         res = ch.content_gate(email_item(full(body)), "ai rollout ownership", full(body), p)
         assert not res.ok and any(r.startswith("persona:") for r in res.reasons), body
 
@@ -469,7 +469,7 @@ async def test_redraft_keeps_the_old_email_when_the_new_one_breaks_the_rules(sta
     item = await state.add_outbox_item(
         prospect_id=p.id, to_email=p.email, subject="old one", body="old",
         send_at=datetime.utcnow().isoformat(), status="approved", campaign_id="camp", step=1)
-    bad = seq(e1_body="Jordan cut review time by 40%! Worth a chat?")
+    bad = seq(e1_body="Sean cut review time by 40%! Worth a chat?")
     writer, _ = writer_for(state, [bad, bad])
     result = await writer.redraft_first_emails([p.id])
     assert "kept the old one" in result[p.id]
@@ -537,7 +537,7 @@ async def test_followups_are_rewritten_as_a_continuation_and_need_fresh_approval
 async def test_followups_keep_the_old_emails_when_the_new_ones_break_the_rules(state, persona_dir):
     p = await prospect(state)
     _, (two_id, three_id) = await _followup_rows(state, p)
-    bad = {"emails": [dict(EMAIL_2, body="Jordan cut review time by 40%! Worth a chat?"), EMAIL_3]}
+    bad = {"emails": [dict(EMAIL_2, body="Sean cut review time by 40%! Worth a chat?"), EMAIL_3]}
     writer, _ = writer_for(state, [bad, bad])
     result = await writer.redraft_followups([p.id])
     assert "kept the old ones" in result[p.id]
@@ -558,7 +558,7 @@ async def test_followups_refuse_when_email_one_has_not_gone_out(state, persona_d
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("body", [
-    "Example Mutual Insurance is hiring a Chief AI Officer. Who owns that work today?",
+    "Harbor Mutual Insurance is hiring a Chief AI Officer. Who owns that work today?",
     "Bell Freight Systems has an open role for a Head of AI. Who owns it today?",
     "The seat is open right now. Who owns the work?",
     "Cedar Health is currently hiring a Chief Financial Officer. Who owns that?",

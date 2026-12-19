@@ -1,7 +1,5 @@
 # Environment
 .env
-.env.*
-!.env.example
 *.env
 
 # Data
@@ -23,8 +21,6 @@ linkedin_cookies.json
 
 # Generated during setup/training — contains your product details
 skills/product_knowledge.md
-# Assistant-mode persona files: the owner's identity, offers, stories and rules
-skills/persona/
 
 # Local agent tooling
 .agents/

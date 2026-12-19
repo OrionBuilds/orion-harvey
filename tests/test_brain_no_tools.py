@@ -56,7 +56,7 @@ async def test_claude_child_gets_an_allowlist_environment_not_the_secrets(state,
     """Harvey's process holds every provider key; the claude child must not."""
     secrets = {
         "SMTP_PASSWORD": "s3cret", "RESEND_API_KEY": "re_x", "GMAIL_CLIENT_SECRET": "g",
-        "HARVEY_API_TOKEN": "t", "ORION_SUPABASE_ANON_KEY": "k", "HUNTER_API_KEY": "h",
+        "HARVEY_API_TOKEN": "t", "OS_SUPABASE_ANON_KEY": "k", "HUNTER_API_KEY": "h",
         "ANTHROPIC_API_KEY": "sk-ant-x", "SUPABASE_SERVICE_ROLE_KEY": "r",
     }
     for key, value in secrets.items():
@@ -76,7 +76,8 @@ async def test_claude_child_gets_an_allowlist_environment_not_the_secrets(state,
     env = captured["env"]
     assert env is not None, "child must get an explicit env, not inherit os.environ"
     assert not (set(secrets) & set(env))
-    assert env["PATH"] and (env.get("HOME") or env.get("USERPROFILE"))  # it still has to find its login
+    # it still has to find its login (Windows has no HOME; the allowlist passes USERPROFILE)
+    assert env["PATH"] and (env.get("HOME") or env.get("USERPROFILE"))
     assert env["CLAUDE_CONFIG_DIR"] == "/home/x/.claude" and env["LC_ALL"] == "C.UTF-8"
     cmd = captured["cmd"]
     assert cmd[cmd.index("--setting-sources") + 1] == "project,local"

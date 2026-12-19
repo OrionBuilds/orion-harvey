@@ -1,7 +1,7 @@
-"""Harvey's own sign-in to Orion, the business OS (a Supabase project).
+"""Harvey's own sign-in to the Autom8ion Lab OS (a8l-os, a Supabase project).
 
 Harvey is a user of the OS like CLARA and FRIDAY, with an identity of its own:
-it never borrows the owner's session. The session file holds one long-lived refresh
+it never borrows Sean's session. The session file holds one long-lived refresh
 token that Supabase ROTATES on every use, so each refresh must be persisted
 before the new access token is handed out, and refreshes are serialized with a
 file lock across the run loop, the dashboard and the CLI.
@@ -159,7 +159,7 @@ class OsAuth:
     def access_token(self, *, force_refresh: bool = False) -> str:
         """A valid access token, refreshing under a cross-process lock when needed."""
         if not self.is_configured():
-            raise OsAuthError("ORION_SUPABASE_URL / ORION_SUPABASE_ANON_KEY are not set in .env.")
+            raise OsAuthError("OS_SUPABASE_URL / OS_SUPABASE_ANON_KEY are not set in .env.")
         with self._mem_lock, self._file_lock():
             stored = self._read()   # re-read inside the lock: another process may have refreshed
             if not stored:
@@ -187,7 +187,7 @@ class OsAuth:
         """Sign in with the agent account's email and password (one time; only the rotating
         refresh token is kept, never the password)."""
         if not self.is_configured():
-            raise OsAuthError("ORION_SUPABASE_URL / ORION_SUPABASE_ANON_KEY are not set in .env.")
+            raise OsAuthError("OS_SUPABASE_URL / OS_SUPABASE_ANON_KEY are not set in .env.")
         resp = self._request("POST", "/auth/v1/token", params={"grant_type": "password"},
                              json={"email": email, "password": password})
         if resp.status_code != 200:
@@ -198,7 +198,7 @@ class OsAuth:
     def login_refresh_token(self, refresh_token: str) -> dict:
         """Adopt a refresh token minted elsewhere (e.g. captured from a browser sign-in)."""
         if not self.is_configured():
-            raise OsAuthError("ORION_SUPABASE_URL / ORION_SUPABASE_ANON_KEY are not set in .env.")
+            raise OsAuthError("OS_SUPABASE_URL / OS_SUPABASE_ANON_KEY are not set in .env.")
         resp = self._request("POST", "/auth/v1/token", params={"grant_type": "refresh_token"},
                              json={"refresh_token": refresh_token.strip()})
         if resp.status_code != 200:

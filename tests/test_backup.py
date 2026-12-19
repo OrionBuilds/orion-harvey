@@ -1,5 +1,5 @@
-import os
 import sqlite3
+import os
 import tarfile
 from datetime import datetime, timedelta
 
@@ -13,7 +13,7 @@ def _project(tmp_path):
     (root / "harvey" / "__pycache__").mkdir(parents=True)
     (root / "harvey" / "main.py").write_text("print('hi')")
     (root / "harvey" / "__pycache__" / "x.pyc").write_text("junk")
-    (root / "skills" / "persona" / "identity.md").write_text("Jordan")
+    (root / "skills" / "persona" / "identity.md").write_text("Sean")
     (root / "harvey.local.yaml").write_text("persona: {}")
     (root / ".env").write_text("SECRET=1")
     (root / "data" / "ms_token.json").write_text("{}")
@@ -26,7 +26,7 @@ def test_backup_has_a_readable_database_the_work_and_no_secrets(tmp_path):
     root = _project(tmp_path)
     out = make_backup(root, tmp_path / "bk", now=datetime(2026, 11, 1, 3, 15))
     assert out.name == "harvey-20261101-031500.tar.gz"
-    assert os.name == "nt" or oct(out.stat().st_mode & 0o777) == "0o600"  # Windows has no POSIX permission bits
+    assert os.name == "nt" or oct(out.stat().st_mode & 0o777) == "0o600"  # Windows has no POSIX modes
     with tarfile.open(out) as tar:
         names = tar.getnames()
         assert "harvey/skills/persona/identity.md" in names and "harvey/harvey.local.yaml" in names

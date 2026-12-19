@@ -1,11 +1,11 @@
 """Conversationalist: Harvey's replies once a prospect answers (assistant mode).
 
-The owner's rules split the work. Code decides, before any model runs, the replies
+Sean's rules split the work. Code decides, before any model runs, the replies
 that must never be improvised (hand-offs, "are you an AI?", "how much?"), using
-fixed wording. The model writes only ordinary replies, from the owner's persona files,
+fixed wording. The model writes only ordinary replies, from Sean's persona files,
 and every one of its drafts is checked against the same hard rules the send gates
 use. A draft that still breaks them after one retry is not sent: the thread goes
-to the owner instead.
+to Sean instead.
 
 Returns the message BODY only. Greeting and sign-off are composed by the caller.
 """
@@ -21,7 +21,7 @@ from harvey.persona_guard import reply_problems
 logger = logging.getLogger("harvey.conversationalist")
 
 MAX_ATTEMPTS = 2
-# A thread this long is no longer a first conversation; the owner should take it.
+# A thread this long is no longer a first conversation; Sean should take it.
 MAX_HARVEY_TURNS = 8
 OFF_TOPIC_LIMIT = 6
 THREAD_MESSAGES = 12
@@ -31,7 +31,7 @@ THREAD_CHARS = 6000
 @dataclass
 class Reply:
     text: str                 # the body to send; "" means send nothing
-    handoff: bool = False     # the thread now belongs to the owner
+    handoff: bool = False     # the thread now belongs to Sean
     reason: str = ""
     fixed: bool = False       # fixed wording, no model involved
 
