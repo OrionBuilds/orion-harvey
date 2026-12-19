@@ -1,8 +1,5 @@
 # Harvey
 
-> **Autom8ion Lab edition.** This is a fork of [Harvey v0.3.0](https://github.com/ethanplusai/harvey) by Ethan Rogers (MIT), maintained for the free Autom8ion Lab classroom. It adds LinkedIn and SMS channels, persona and compliance guards, and an integration with **Orion** (github.com/OrionBuilds/orion), so leads, replies and bookings land in your business system. The upstream project has since become Sellbird under a different licence; nothing from it is included here. Run `bash scripts/security/check-repo.sh` before installing anything you've cloned or pulled.
-
-
 **An autonomous sales agent that runs on your Claude Code or Codex subscription.**
 
 Harvey finds businesses worth selling to, learns something specific about each one, writes cold email that references it, sends it, reads the replies, and works the conversation toward a meeting. It runs on your machine, in a loop, on its own.
@@ -115,9 +112,8 @@ Profiling and outbox draining ride along on **every** cycle regardless, because 
 ### Easiest: let Claude set it up
 
 ```bash
-git clone https://github.com/OrionBuilds/orion-harvey.git harvey
+git clone https://github.com/ethanplusai/harvey.git
 cd harvey
-bash scripts/security/check-repo.sh
 claude
 ```
 
@@ -569,7 +565,7 @@ See [CHANGELOG.md](CHANGELOG.md). Current release: **0.2.1**.
 
 ## License
 
-MIT. This is a fork of Harvey v0.3.0 by Ethan Rogers; his copyright and licence are in [LICENSE](LICENSE), and [NOTICE](NOTICE) explains what this fork adds.
+MIT
 
 ---
 

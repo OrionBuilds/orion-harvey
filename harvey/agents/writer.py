@@ -18,7 +18,6 @@ import logging
 import re
 from datetime import datetime, timedelta, timezone
 
-from harvey import owner
 from harvey.brain import Brain
 from harvey.config import HarveyConfig
 from harvey.gate import deliverable_statuses
@@ -37,7 +36,7 @@ LEGACY_BATCH_CAP = 50
 
 # Assistant persona: body word limits per step, and the only link ever allowed.
 STEP_WORD_LIMITS = {1: 75, 2: 75, 3: 40}
-BOOKING_LINK = owner.BOOKING_URL
+BOOKING_LINK = "https://seanrichard.com/book"
 MAX_DRAFT_ATTEMPTS = 2
 # Days between assistant-mode emails: day 0, day 3, day 7.
 ASSISTANT_DELAYS = (0, 3, 4)
@@ -48,7 +47,7 @@ MAX_DRAFT_CYCLES = 3
 _EMAIL1_ASK = re.compile(
     r"\b(?:short|quick|brief)\s+(?:conversation|call|chat)\b|\b(?:conversation|call|chat|meeting)s?\s+with\b|\bbook(?:ing)?\b",
     re.I)
-_OWNER = re.compile(rf"\b{re.escape(owner.FIRST_CAP)}\b")
+_SEAN = re.compile(r"\bSean\b")
 
 
 # Generalisations about why companies hire or how searches go are not facts we hold.
@@ -118,14 +117,11 @@ class Writer:
             persona_company=self.config.persona.company,
             persona_role=self.config.persona.role,
             persona_tone=self.config.persona.tone,
-            owner_name=owner.FIRST,
-            owner_full_name=owner.NAME,
-            booking_url=owner.BOOKING_URL,
         ) or ""
         if self.skills:
             prompt += "\n\n" + self.skills
         if self.assistant and getattr(self, "persona_text", ""):
-            prompt += ("\n\n---\n## THE OWNER'S PERSONA FILES (approved facts and rules; "
+            prompt += ("\n\n---\n## SEAN'S PERSONA FILES (approved facts and rules; "
                        "these win over any framework above)\n\n" + self.persona_text)
         return prompt
 
@@ -166,8 +162,8 @@ class Writer:
         if step == 1:
             if questions != 1:
                 found.append("email 1 needs exactly one question")
-            if _OWNER.search(body) or _EMAIL1_ASK.search(body):
-                found.append(f"email 1 must not mention {owner.FIRST}, offer a call or conversation, or carry proof; "
+            if _SEAN.search(body) or _EMAIL1_ASK.search(body):
+                found.append("email 1 must not mention Sean, offer a call or conversation, or carry proof; "
                              "it is one observation and one question")
             if has_link:
                 found.append("email 1 must contain no link")
@@ -178,8 +174,8 @@ class Writer:
                 found.append(f"email 2 must contain the booking link {BOOKING_LINK}")
             elif re.sub(re.escape(BOOKING_LINK), "", body).count("http"):
                 found.append(f"the only link allowed is {BOOKING_LINK}")
-            if not _OWNER.search(body):
-                found.append(f"email 2 must name {owner.FIRST} (the proof line and the conversation are about them)")
+            if not _SEAN.search(body):
+                found.append("email 2 must name Sean (the proof line and the conversation are about him)")
         else:
             if questions:
                 found.append("the breakup email must not ask a question")
@@ -630,7 +626,7 @@ funding rounds, mutual contacts, metrics or anything else:
 
 Requirements:
 - Email 1: under 75 words. One observation from the FACTS, then one question asking
-  whether that problem is real for them. No proof, no mention of {owner.FIRST}, no offer of a
+  whether that problem is real for them. No proof, no mention of Sean, no offer of a
   call, no link.
   If the FACTS include a "Public job posting", build the observation on it: say the
   company is hiring that role, using the title exactly as written, without quotation
@@ -638,10 +634,10 @@ Requirements:
   a search takes, what such roles usually mean, what is going wrong, or what they have
   decided. No words like usually, often, tends to, typically. Do not include the
   posting's link. Then ask ONE plain question about who owns that work today.
-- Email 2: under 75 words. A different angle. One proof sentence about {owner.FIRST}'s work,
+- Email 2: under 75 words. A different angle. One proof sentence about Sean's work,
   from the story whose "Best fit" matches this person (use an exact count from the
-  story's Email line where it has one), and you may say {owner.FIRST} starts every engagement
-  with a written assessment they review personally. Then a short conversation with {owner.FIRST},
+  story's Email line where it has one), and you may say Sean starts every engagement
+  with a written assessment he reviews himself. Then a short conversation with Sean,
   ending with {BOOKING_LINK} on its own line. No question mark.
 - Email 3: under 40 words. Breakup. No proof, no question, no link.
 - Write the actual text. No merge variables, no greeting, no sign-off.

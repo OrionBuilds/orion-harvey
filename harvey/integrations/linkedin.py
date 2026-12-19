@@ -789,7 +789,7 @@ class LinkedInAutomation:
 
 
 async def interactive_login(timeout_seconds: int = 300) -> bool:
-    """Open a visible browser so the owner signs in personally (2FA, CAPTCHA and all),
+    """Open a visible browser so Sean signs in himself (2FA, CAPTCHA and all),
     then save the session cookies for Harvey. Needs a display."""
     from playwright.async_api import async_playwright
 

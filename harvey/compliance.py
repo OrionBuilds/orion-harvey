@@ -1,7 +1,7 @@
 """Outreach compliance rules shared by every channel. Pure functions only.
 
 Ported from CLARA's prospecting engine (compliance.ts, complianceFooter.ts,
-senderRotation.ts) so Harvey and Orion refuse the same
+senderRotation.ts) so Harvey and the Autom8ion Lab OS refuse the same
 things: a "no" anywhere is a "no" everywhere. Stateful checks (suppression
 lookups, frequency counts) live in ``harvey.gate``; this module has no I/O.
 """

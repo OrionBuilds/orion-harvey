@@ -1,6 +1,6 @@
 """Deterministic routing for inbound replies in assistant mode.
 
-Decides, before any model is asked, the replies where the owner's rules leave no
+Decides, before any model is asked, the replies where Sean's rules leave no
 room for improvising: hand-offs, the AI-disclosure answer and the "how much?"
 answer. Those get fixed wording, so the worst a bad model day can do is write
 a bad answer to an *ordinary* question, never invent a price or a promise.
@@ -8,39 +8,30 @@ a bad answer to an *ordinary* question, never invent a price or a promise.
 Source of the rules: skills/persona/boundaries.md (escalation list and trigger
 keywords, AI disclosure wording) and offers_pricing.md ("how much?" wording).
 The keywords are a floor, not the whole rule: when in doubt the match goes to
-the owner. The owner's name and booking link come from harvey/owner.py (config).
-Pure functions, no I/O.
+Sean. Pure functions, no I/O.
 """
 
 import re
 from dataclasses import dataclass
 
-from harvey import owner
-
-_O, _OC, _BOOK = owner.FIRST, owner.FIRST_CAP, owner.BOOKING_URL
-
-# The owner's wording. Do not paraphrase.
-ESCALATION_LINE = f"I'll flag this for {_O} so they can respond directly."
-AI_DISCLOSURE = (f"Yes, I'm Harvey, {_O}'s AI assistant. {_OC} builds systems like this for clients. "
-                 f"I help with initial conversations, and {_O} handles consultations and project "
-                 "decisions personally.")
-PRICE_LINE = (f"{_OC} scopes engagements around the problem you need solved, the systems involved, "
+# Sean's wording. Do not paraphrase.
+ESCALATION_LINE = "I'll flag this for Sean so he can respond directly."
+AI_DISCLOSURE = ("Yes, I'm Harvey, Sean's AI assistant. Sean builds systems like this for clients. "
+                 "I help with initial conversations, and Sean handles consultations and project "
+                 "decisions himself.")
+PRICE_LINE = ("Sean scopes engagements around the problem you need solved, the systems involved, "
               "and how much implementation or ongoing leadership you need. What are you trying to "
-              "improve, and what tools are you using today? With that context they can recommend an "
+              "improve, and what tools are you using today? With that context he can recommend an "
               "approach and give you a realistic price.")
-IDENTITY_LINE = (f"I'm Harvey, {_O}'s AI assistant, so I can't verify things for them or answer personal "
-                 f"questions on their behalf. If you'd like to speak with {_O} directly, you can book a "
-                 f"conversation here: {_BOOK}")
+IDENTITY_LINE = ("I'm Harvey, Sean's AI assistant, so I can't verify things for him or answer personal "
+                 "questions on his behalf. If you'd like to speak with Sean directly, you can book a "
+                 "conversation here: https://seanrichard.com/book")
 CONTACT_LINE = ("I can't share a phone number or move this to another app. The easiest way to reach "
-                f"{_O} directly is to book a conversation here: {_BOOK}")
+                "Sean directly is to book a conversation here: https://seanrichard.com/book")
 # LinkedIn messages are capped at 60 words; the same answer, shorter.
-PRICE_LINE_SHORT = (f"{_OC} scopes engagements around the problem, the systems involved and how much "
+PRICE_LINE_SHORT = ("Sean scopes engagements around the problem, the systems involved and how much "
                     "build or ongoing leadership you need. What are you trying to improve, and what "
                     "tools do you use today?")
-
-# The owner's first name and company, for the hand-off patterns below.
-_NAME = re.escape(_O.lower())
-_COMPANIES = "|".join(re.escape(c.lower()) for c in owner.COMPANIES) or "(?!x)x"
 
 
 @dataclass(frozen=True)
@@ -74,17 +65,17 @@ ESCALATE = {
         r"\b(?:we|i)(?:'re| am| are) (?:a |an )?(?:recruiter|agency|vendor)\b",
     ),
     "asks for an immediate call or personal contact": _rx(
-        r"\bcall me\b", r"\bcall now\b", r"\bcall (?:you|him|her|them) (?:now|right now)\b", r"\btext me\b",
-        r"\bright now\b", r"\basap\b", rf"\b{_NAME}'?s? (?:cell|personal)", r"\b\d{3}[-.\s]\d{4}\b",
+        r"\bcall me\b", r"\bcall now\b", r"\bcall (?:you|him) (?:now|right now)\b", r"\btext me\b",
+        r"\bright now\b", r"\basap\b", r"\bsean'?s? (?:cell|personal)", r"\b\d{3}[-.\s]\d{4}\b",
     ),
     "current or past client": _rx(
         r"\b(?:we|i)(?:'re| are| am|'m| were| was) (?:a |an )?(?:current |past |former )?clients?\b",
-        rf"\bwe work(?:ed)? with (?:you|{_COMPANIES}|{_NAME})\b",
-        rf"\b(?:your|{_NAME}'?s?) (?:current|past|former) client",
+        r"\bwe work(?:ed)? with (?:you|autom8ion|builderlync|sean)\b",
+        r"\b(?:your|sean'?s?) (?:current|past|former) client",
     ),
-    "claims a personal relationship with the owner": _rx(
-        rf"\b(?:i )?know {_NAME}\b", rf"\bfriends? (?:of|with) {_NAME}\b", rf"\b{_NAME} and i\b", r"\bold friend\b",
-        rf"\bserved with (?:you|{_NAME}|him|her|them)\b", r"\bmutual (?:friend|connection)\b",
+    "claims a personal relationship with Sean": _rx(
+        r"\b(?:i )?know sean\b", r"\bfriends? (?:of|with) sean\b", r"\bsean and i\b", r"\bold friend\b",
+        r"\bserved with (?:you|sean|him)\b", r"\bmutual (?:friend|connection)\b",
     ),
     "asks for free work or a custom scope": _rx(
         r"\bfree (?:\w+ )?(?:review|audit|assessment|consult\w*|teardown|work|trial|proof of concept|poc|pilot|estimate)\b",
@@ -105,13 +96,13 @@ AI_QUESTION = _rx(
 
 CONTACT_REQUEST = _rx(
     r"\bwhats ?app\b", r"\btelegram\b", r"\bwhat'?s your (?:number|cell|phone|email)\b",
-    r"\b(?:your|his|her) (?:number|cell|phone|mobile)\b", r"\btext you\b", r"\bmove (?:this|the conversation) (?:to|over to)\b",
+    r"\b(?:your|his) (?:number|cell|phone|mobile)\b", r"\btext you\b", r"\bmove (?:this|the conversation) (?:to|over to)\b",
 )
 
 IDENTITY_CHALLENGE = _rx(
-    r"\bprove (?:it|you|that|this)\b", rf"\b(?:this|that|you) (?:is|are|'re|'s) (?:really |actually |not |n't )?{_NAME}\b",
-    rf"\bis (?:this|that) (?:really |actually )?{_NAME}\b", rf"\bare you (?:really |actually )?{_NAME}\b",
-    rf"\bnot (?:really |actually )?{_NAME}\b", rf"\bverify (?:that )?(?:you|this)\b.{{0,30}}\b{_NAME}\b",
+    r"\bprove (?:it|you|that|this)\b", r"\b(?:this|that|you) (?:is|are|'re|'s) (?:really |actually |not |n't )?sean\b",
+    r"\bis (?:this|that) (?:really |actually )?sean\b", r"\bare you (?:really |actually )?sean\b",
+    r"\bnot (?:really |actually )?sean\b", r"\bverify (?:that )?(?:you|this)\b.{0,30}\bsean\b",
 )
 
 PRICE_QUESTION = _rx(
@@ -158,7 +149,7 @@ def route(text: str) -> Route | None:
     if AI_QUESTION.search(text):
         return Route("ai_question", "asked whether Harvey is an AI")
     if IDENTITY_CHALLENGE.search(text):
-        return Route("identity_challenge", "doubts it is the owner or asks Harvey to prove it")
+        return Route("identity_challenge", "doubts it is Sean or asks Harvey to prove it")
     if CONTACT_REQUEST.search(text):
         return Route("contact_request", "wants a phone number or another app")
     if PRICE_QUESTION.search(text):

@@ -52,7 +52,7 @@ def cfg(**li_overrides):
     for k, v in li_overrides.items():
         setattr(linkedin, k, v)
     return SimpleNamespace(
-        persona=SimpleNamespace(name="Jordan Example", email="jordan@go.example.com",
+        persona=SimpleNamespace(name="Sean Richard", email="sean@go.example.com",
                                 role="Fractional CTO", company="SR", tone="direct"),
         channels=SimpleNamespace(
             linkedin=linkedin,

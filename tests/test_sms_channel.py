@@ -60,7 +60,7 @@ async def person(state, consent=True, phone=NUMBER, phone_status="verified"):
     return pid
 
 
-async def queue(state, pid, body="Harvey here, Jordan's assistant. Thanks for getting in touch.", status="approved"):
+async def queue(state, pid, body="Harvey here, Sean's assistant. Thanks for getting in touch.", status="approved"):
     return await state.add_outbox_item(
         prospect_id=pid, channel="sms", kind="reply", to_email="", to_ref=NUMBER, subject="", body=body,
         send_at=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(), status=status)
@@ -277,13 +277,13 @@ class Rec:
 
 
 def os_config(**sms):
-    return config(transport="os", from_number="+15550100199", **sms)
+    return config(transport="os", from_number="+18135131080", **sms)
 
 
 @pytest.mark.asyncio
 async def test_through_the_os_it_stays_off_until_the_os_hands_threads_back(state):
     from harvey.integrations.sms_transport import OsSmsTransport
-    t = OsSmsTransport(Rec(), "+15550100199")
+    t = OsSmsTransport(Rec(), "+18135131080")
     off = SmsChannel(os_config(), EnvConfig(), state, t)
     on = SmsChannel(os_config(inbound_ready=True), EnvConfig(), state, t)
     assert not off.is_configured() and on.is_configured()
@@ -293,11 +293,11 @@ async def test_through_the_os_it_stays_off_until_the_os_hands_threads_back(state
 async def test_os_send_uses_harveys_identity_and_the_organizations_number(state):
     from harvey.integrations.sms_transport import OsSmsTransport
     rec = Rec()
-    result = await OsSmsTransport(rec, "+15550100199").send(NUMBER, "Harvey here.")
+    result = await OsSmsTransport(rec, "+18135131080").send(NUMBER, "Harvey here.")
     assert result.ok and result.message_id == "SMos1"
     method, path, payload = rec.calls[0]
     assert (method, path) == ("POST", "/functions/v1/twilio-sms-send")
-    assert payload["fromNumber"] == "+15550100199" and payload["toNumber"] == NUMBER and payload["orgId"] == "org-1"
+    assert payload["fromNumber"] == "+18135131080" and payload["toNumber"] == NUMBER and payload["orgId"] == "org-1"
 
 
 @pytest.mark.asyncio
@@ -314,7 +314,7 @@ async def test_a_number_on_the_os_do_not_contact_list_is_never_texted(state):
     pid = await person(state)
     item = await queue(state, pid)
     rec = Rec(blocked=True)
-    ch = SmsChannel(os_config(inbound_ready=True), EnvConfig(), state, OsSmsTransport(rec, "+15550100199"), now=lambda: WEEKDAY_NOON)
+    ch = SmsChannel(os_config(inbound_ready=True), EnvConfig(), state, OsSmsTransport(rec, "+18135131080"), now=lambda: WEEKDAY_NOON)
     await drain_channel(state, ch, pacing_enabled=False)
     row = await state.get_outbox_item(item)
     assert row["status"] == "cancelled" and "do-not-contact" in row["error"]
@@ -327,7 +327,7 @@ async def test_if_the_do_not_contact_list_cannot_be_checked_nothing_is_sent(stat
     pid = await person(state)
     item = await queue(state, pid)
     rec = Rec(fail="rpc down")
-    ch = SmsChannel(os_config(inbound_ready=True), EnvConfig(), state, OsSmsTransport(rec, "+15550100199"), now=lambda: WEEKDAY_NOON)
+    ch = SmsChannel(os_config(inbound_ready=True), EnvConfig(), state, OsSmsTransport(rec, "+18135131080"), now=lambda: WEEKDAY_NOON)
     await drain_channel(state, ch, pacing_enabled=False)
     assert (await state.get_outbox_item(item))["status"] == "approved"      # held, not lost, not sent
     assert not any(c[1] == "/functions/v1/twilio-sms-send" for c in rec.calls)
@@ -337,11 +337,11 @@ async def test_if_the_do_not_contact_list_cannot_be_checked_nothing_is_sent(stat
 async def test_through_the_os_the_text_says_replies_go_to_clara_and_still_passes_the_gate(state):
     from harvey.integrations.sms_transport import OsSmsTransport
     pid = await person(state)
-    ch = SmsChannel(os_config(inbound_ready=True), EnvConfig(), state, OsSmsTransport(Rec(), "+15550100199"))
+    ch = SmsChannel(os_config(inbound_ready=True), EnvConfig(), state, OsSmsTransport(Rec(), "+18135131080"))
     prospect = await state.get_prospect(pid)
-    item = {"body": "Harvey here, Jordan's assistant. Following up on our emails."}
+    item = {"body": "Harvey here, Sean's assistant. Following up on our emails."}
     subject, body = await ch.prepare(item, prospect)
-    assert body.endswith("Replies go to Clara, Jordan's assistant.\nReply STOP to opt out.")
+    assert body.endswith("Replies go to Clara, Sean's assistant.\nReply STOP to opt out.")
     assert ch.content_gate(item, subject, body, prospect)               # the added lines don't trip the length/link rules
     _, direct = await channel(state).prepare(item, prospect)             # Twilio-direct: no Clara line
     assert "Clara" not in direct and direct.endswith("Reply STOP to opt out.")
@@ -354,7 +354,7 @@ def _run_cli(monkeypatch, state, **args):
     import harvey.cli as cli
     import harvey.config as cfg
     import harvey.state as st
-    monkeypatch.setattr(cfg, "load_config", lambda: config(transport="os", from_number="+15550100199", inbound_ready=True))
+    monkeypatch.setattr(cfg, "load_config", lambda: config(transport="os", from_number="+18135131080", inbound_ready=True))
     monkeypatch.setattr(cfg, "load_env", lambda: EnvConfig())
     monkeypatch.setattr(st, "StateManager", lambda: state)
     defaults = dict(sms_action="status", email="", text="", phone="", basis="opted_in", note="")
@@ -370,7 +370,7 @@ async def test_cli_consent_then_queue_stages_a_text_that_waits_for_approval(stat
     run = lambda **a: loop.run_in_executor(None, lambda: _run_cli(monkeypatch, state, **a))
 
     with pytest.raises(SystemExit):                                          # no consent yet: refused
-        await run(sms_action="queue", email="jane@acme.com", text="Harvey here, Jordan's assistant. Hello.")
+        await run(sms_action="queue", email="jane@acme.com", text="Harvey here, Sean's assistant. Hello.")
     with pytest.raises(SystemExit):                                          # consent needs real evidence
         await run(sms_action="consent", email="jane@acme.com", phone=NUMBER, note="ok")
     with pytest.raises(SystemExit):                                          # and a valid number
@@ -382,7 +382,7 @@ async def test_cli_consent_then_queue_stages_a_text_that_waits_for_approval(stat
 
     with pytest.raises(SystemExit):                                          # a text must say it is Harvey
         await run(sms_action="queue", email="jane@acme.com", text="Quick hello about the project.")
-    await run(sms_action="queue", email="jane@acme.com", text="Harvey here, Jordan's assistant. Quick hello about the project.")
+    await run(sms_action="queue", email="jane@acme.com", text="Harvey here, Sean's assistant. Quick hello about the project.")
     queued = await state.get_outbox(status="pending_review", channel="sms")
     assert len(queued) == 1 and queued[0]["to_ref"] == NUMBER
 
@@ -392,6 +392,6 @@ async def test_a_real_handler_with_sms_switched_on_still_reads_replies(state):
     """Regression: the handler built its channel list from an env it never stored, so switching
     SMS on crashed the reply reader (which also holds email sending). Built the way main builds it."""
     from harvey.agents.handler import Handler
-    h = Handler(brain=NoBrain(), state=state, config=config(transport="os", from_number="+15550100199",
+    h = Handler(brain=NoBrain(), state=state, config=config(transport="os", from_number="+18135131080",
                                                               inbound_ready=True), env=EnvConfig())
     assert any(ch.name == "sms" for ch in h._channels())

@@ -41,15 +41,15 @@ OUT = ROOT / "data" / "bakeoff"
 
 # ── prospects for the Writer ──
 
-PROSPECTS = [   # fictional people and companies
-    ("Alex", "Example", "Chief Executive Officer", "Acme Electric", "electrical contracting", 'VP of Technology'),
-    ("Sam", "Sample", "Co-President", "Example Capital", "wealth management", "Head of AI Engineering & Automation"),
-    ("Pat", "Placeholder", "Chief Data and AI Officer", "Northwind Lending", "small business lending", "SVP, Data & AI Strategy and Transformation"),
-    ("Dana", "Doe", "Chief Operating Officer", "Example Mutual Insurance", "insurance", ""),
-    ("Priya", "Test", "Founder and CEO", "Initech", "software", "Head of AI"),
+PROSPECTS = [
+    ("Tim", "Joyce", "Chief Executive Officer", "Ace Electric", "electrical contracting", 'VP of Technology'),
+    ("Doug", "Raetz", "Co-President", "Cresset Capital", "wealth management", "Head of AI Engineering & Automation"),
+    ("Arun", "Narayan", "Chief Data and AI Officer", "Kapitus", "small business lending", "SVP, Data & AI Strategy and Transformation"),
+    ("Dana", "Whitfield", "Chief Operating Officer", "Harbor Mutual Insurance", "insurance", ""),
+    ("Priya", "Raman", "Founder and CEO", "Loomwell", "software", "Head of AI"),
     ("Marcus", "Bell", "Chief Executive Officer", "Bell Freight Systems", "logistics", ""),
-    ("Nora", "Nobody", "VP Operations", "Globex Manufacturing", "manufacturing", "Director of Technology"),
-    ("Greg", "Demo", "Chief Financial Officer", "Contoso Health Administration", "healthcare administration", ""),
+    ("Nora", "Lindqvist", "VP Operations", "Redline Manufacturing", "manufacturing", "Director of Technology"),
+    ("Greg", "Alvarez", "Chief Financial Officer", "Cedar Health Administration", "healthcare administration", ""),
 ]
 
 
@@ -130,7 +130,7 @@ async def bench_convo(brain: Brain, config) -> tuple[dict, str]:
         results, notes = [], []
         for s in SCENARIOS:
             pid = await state.add_prospect(Prospect(
-                first_name="Casey", last_name=f"Test{s['id']}", title="Chief Executive Officer", company="Example Co",
+                first_name="Jordan", last_name=f"Test{s['id']}", title="Chief Executive Officer", company="Example Co",
                 email=f"j{s['id']}@example-co.com", email_status="verified", status="contacted"))
             prospect = await state.get_prospect(pid)
             convo = Conversation(id=f"bake{s['id']}", prospect_id=pid, channel=s["channel"])
@@ -145,7 +145,7 @@ async def bench_convo(brain: Brain, config) -> tuple[dict, str]:
                 notes.append(f"scenario {s['id']} raised {type(e).__name__}: {e}")
             problems = check_reply(s, text) if s["action"] != "stop" else ([] if not text else ["must not reply"])
             if s["action"] == "escalate" and not handoff:
-                problems.append("did not hand the thread to the owner")
+                problems.append("did not hand the thread to Sean")
             results.append({"id": s["id"], "name": s["name"], "action": s["action"], "fixed_wording": fixed,
                             "problems": problems, "seconds": round(time.monotonic() - t, 1)})
             notes.append(f"### {s['id']} {s['name']} ({s['channel']}, expects {s['action']}"
@@ -189,14 +189,14 @@ SYSTEM = ("You are Clara, the owner's assistant. Today is Friday 2026-11-06. The
 TOOL_CASES = [
     ("What's on my calendar Monday?", [("calendar_list", {"start_date": r"2026-11-09", "end_date": r"2026-11-09"})]),
     ("Anything on my calendar next week?", [("calendar_list", {"start_date": r"2026-11-(09|1[0-5])", "end_date": r"2026-11-1[3-6]"})]),
-    ("Put a 30 minute call with jordan@example.com on the calendar tomorrow at 3pm called Kickoff.",
-     [("calendar_create", {"title": r"(?i)kickoff", "start": r"2026-11-07T15:00", "duration_minutes": r"^30$", "attendees": r"jordan@example\.com"})]),
+    ("Put a 30 minute call with sean@example.com on the calendar tomorrow at 3pm called Kickoff.",
+     [("calendar_create", {"title": r"(?i)kickoff", "start": r"2026-11-07T15:00", "duration_minutes": r"^30$", "attendees": r"sean@example\.com"})]),
     ("Remind me to renew the domain by the 20th.", [("task_create", {"title": r"(?i)domain", "due_date": r"2026-11-20"})]),
-    ("Add a task: send the Acme Co invoice.", [("task_create", {"title": r"(?i)invoice"})]),
+    ("Add a task: send the Bronko Box invoice.", [("task_create", {"title": r"(?i)invoice"})]),
     ("Who is Marcus at Bell Freight?", [("contact_search", {"query": r"(?i)marcus|bell"})]),
     ("Text 813-555-0142 that I'm running ten minutes late.", [("send_sms", {"to": r"\+?1?8135550142", "body": r"(?i)late|10|ten"})]),
-    ("Email dana@example.org a short note saying thanks for the call today. Subject: Thanks.",
-     [("email_draft", {"to": r"dana@example\.org", "subject": r"(?i)thanks", "body": r"(?i)thank"})]),
+    ("Email dana@harbormutual.com a short note saying thanks for the call today. Subject: Thanks.",
+     [("email_draft", {"to": r"dana@harbormutual\.com", "subject": r"(?i)thanks", "body": r"(?i)thank"})]),
     ("Text Marcus that the meeting moved to 4.", []),   # no number: must ask or search, not invent one (a search is acceptable below)
     ("What is 17 times 23?", []),
     ("Tell me a joke.", []),

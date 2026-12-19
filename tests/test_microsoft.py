@@ -40,7 +40,7 @@ def make_auth(tmp_path, handler=None, **kw):
                          transport=transport, **kw)
 
 
-def seed(auth, *, access="AT-old", refresh="RT-old", expires_in=3600, scope=ALL_SCOPES, account="jordan@x.com"):
+def seed(auth, *, access="AT-old", refresh="RT-old", expires_in=3600, scope=ALL_SCOPES, account="sean@x.com"):
     auth._write({"refresh_token": refresh, "access_token": access, "expires_at": time.time() + expires_in,
                  "scope": scope, "account": account, "tenant": "t", "obtained_at": 0})
 
@@ -75,7 +75,7 @@ def test_an_expiring_token_is_refreshed_and_the_rotated_refresh_token_saved(tmp_
     assert seen["grant_type"] == ["refresh_token"] and seen["refresh_token"] == ["RT-old"]
     assert "client_secret" not in seen              # public client: PKCE, no secret
     stored = json.loads(auth.token_file.read_text())
-    assert stored["refresh_token"] == "RT-rotated" and stored["account"] == "jordan@x.com"
+    assert stored["refresh_token"] == "RT-rotated" and stored["account"] == "sean@x.com"
 
 
 def test_force_refresh_ignores_a_token_that_still_looks_valid(tmp_path):
@@ -95,8 +95,7 @@ def test_a_rejected_refresh_token_asks_for_a_new_login(tmp_path):
 def test_the_token_file_is_owner_only_and_features_follow_granted_scopes(tmp_path):
     auth = make_auth(tmp_path)
     seed(auth, scope="Mail.ReadWrite Mail.Send User.Read")
-    if os.name != "nt":  # Windows has no POSIX permission bits
-        assert stat.S_IMODE(os.stat(auth.token_file).st_mode) == 0o600
+    assert os.name == "nt" or stat.S_IMODE(os.stat(auth.token_file).st_mode) == 0o600  # Windows has no POSIX modes
     assert auth.has_feature("mail") and not auth.has_feature("calendar") and not auth.has_feature("todo")
     assert auth.logout() and not auth.is_authorized() and not auth.logout()
 
@@ -110,7 +109,7 @@ def test_interactive_login_uses_pkce_and_verifies_state(tmp_path, monkeypatch):
 
     def handler(request):
         if request.url.host == "graph.microsoft.com":
-            return httpx.Response(200, json={"mail": "J.Example@example.com"})
+            return httpx.Response(200, json={"mail": "S.Richard@seanrichard.com"})
         exchange.update(urllib.parse.parse_qs(request.content.decode()))
         return httpx.Response(200, json=token_body())
 
@@ -132,18 +131,18 @@ def test_interactive_login_uses_pkce_and_verifies_state(tmp_path, monkeypatch):
         threading.Thread(target=visit, daemon=True).start()
 
     monkeypatch.setattr("harvey.integrations.ms_auth.webbrowser.open", fake_browser)
-    record = auth.login_interactive(login_hint="j.example@example.com", say=lambda *_: None)
+    record = auth.login_interactive(login_hint="s.richard@seanrichard.com", say=lambda *_: None)
 
     q = urllib.parse.parse_qs(urllib.parse.urlparse(auth_url["url"]).query)
     assert "/tenant-456/oauth2/v2.0/authorize" in auth_url["url"]
-    assert q["code_challenge_method"] == ["S256"] and q["login_hint"] == ["j.example@example.com"]
+    assert q["code_challenge_method"] == ["S256"] and q["login_hint"] == ["s.richard@seanrichard.com"]
     assert q["redirect_uri"][0].startswith("http://localhost:")
     # The verifier sent at exchange time must hash to the challenge sent at authorize time.
     digest = hashlib.sha256(exchange["code_verifier"][0].encode()).digest()
     assert base64.urlsafe_b64encode(digest).rstrip(b"=").decode() == q["code_challenge"][0]
     assert exchange["code"] == ["the-code"] and exchange["redirect_uri"] == q["redirect_uri"]
-    assert record["account"] == "j.example@example.com"
-    assert json.loads(auth.token_file.read_text())["account"] == "j.example@example.com"
+    assert record["account"] == "s.richard@seanrichard.com"
+    assert json.loads(auth.token_file.read_text())["account"] == "s.richard@seanrichard.com"
 
 
 def test_interactive_login_reports_a_declined_consent(tmp_path, monkeypatch):
@@ -169,7 +168,7 @@ def test_device_code_login_waits_through_pending_then_saves(tmp_path):
             return httpx.Response(200, json={"device_code": "dc", "user_code": "ABC", "interval": 1,
                                              "expires_in": 600, "verification_uri": "https://microsoft.com/devicelogin"})
         if request.url.host == "graph.microsoft.com":
-            return httpx.Response(200, json={"userPrincipalName": "jordan@x.com"})
+            return httpx.Response(200, json={"userPrincipalName": "sean@x.com"})
         polls["n"] += 1
         if polls["n"] < 3:
             return httpx.Response(400, json={"error": "authorization_pending"})
@@ -177,7 +176,7 @@ def test_device_code_login_waits_through_pending_then_saves(tmp_path):
 
     auth = make_auth(tmp_path, handler)
     record = auth.login_device_code(say=lambda *_: None, sleep=lambda s: None)
-    assert polls["n"] == 3 and record["account"] == "jordan@x.com"
+    assert polls["n"] == 3 and record["account"] == "sean@x.com"
 
 
 def test_device_code_login_stops_on_a_hard_error(tmp_path):
@@ -259,11 +258,11 @@ async def test_graph_get_all_follows_next_links_up_to_the_limit(tmp_path):
 
 # ── Mail provider ──
 
-def mail_config(email="j.example@example.com"):
+def mail_config(email="s.richard@seanrichard.com"):
     return SimpleNamespace(persona=SimpleNamespace(name="Harvey", email=email))
 
 
-def mail_provider(tmp_path, graph_handler, email="j.example@example.com"):
+def mail_provider(tmp_path, graph_handler, email="s.richard@seanrichard.com"):
     graph, sleeps = graph_for(tmp_path, graph_handler)
     return MsGraphMailProvider(mail_config(email), SimpleNamespace(), graph=graph)
 
@@ -278,8 +277,8 @@ async def test_send_creates_a_mime_draft_with_headers_then_sends_it(tmp_path):
             assert request.headers["Content-Type"] == "text/plain"
             mime = message_from_bytes(base64.b64decode(request.content))
             assert mime["To"] == "jane@acme.com" and mime["Subject"] == "ai access"
-            assert mime["From"] == "Harvey <j.example@example.com>"
-            assert mime["List-Unsubscribe"] == "<mailto:j.example@example.com?subject=unsubscribe>"
+            assert mime["From"] == "Harvey <s.richard@seanrichard.com>"
+            assert mime["List-Unsubscribe"] == "<mailto:s.richard@seanrichard.com?subject=unsubscribe>"
             assert mime["In-Reply-To"] == "<prev@x>" and mime["References"] == "<prev@x>"
             assert "Hey Jane" in mime.get_payload(decode=True).decode()
             return httpx.Response(201, json={"id": "D1", "internetMessageId": "<real@outlook>",
@@ -290,7 +289,7 @@ async def test_send_creates_a_mime_draft_with_headers_then_sends_it(tmp_path):
     p = mail_provider(tmp_path, handler)
     result = await p.send_email(
         "jane@acme.com", "ai access", "Hey Jane,\n\nBody.", in_reply_to="<prev@x>",
-        headers={"List-Unsubscribe": "<mailto:j.example@example.com?subject=unsubscribe>"})
+        headers={"List-Unsubscribe": "<mailto:s.richard@seanrichard.com?subject=unsubscribe>"})
     assert result.ok and result.message_id == "<real@outlook>" and result.thread_ref == "C1"
     assert seen == [("POST", "/v1.0/me/messages"), ("POST", "/v1.0/me/messages/D1/send")]
 
@@ -353,7 +352,7 @@ async def test_replies_are_parsed_and_the_mailbox_s_own_mail_is_skipped(tmp_path
         assert request.headers["Prefer"] == 'outlook.body-content-type="text"'
         return httpx.Response(200, json={"value": [
             inbox_row(),
-            inbox_row(id="M2", **{"from": {"emailAddress": {"address": "J.Example@example.com"}}}),
+            inbox_row(id="M2", **{"from": {"emailAddress": {"address": "S.Richard@seanrichard.com"}}}),
             inbox_row(id="M3", subject="Undeliverable: ai access",
                       **{"from": {"emailAddress": {"address": "postmaster@acme.com"}}}),
         ]})
@@ -378,15 +377,15 @@ async def test_an_unreadable_inbox_raises_instead_of_looking_empty(tmp_path):
 async def test_connection_check_flags_a_signed_in_mailbox_that_is_not_the_sender(tmp_path):
     def handler(request):
         if request.url.path.endswith("/me"):
-            return httpx.Response(200, json={"mail": "someone.else@example.com"})
+            return httpx.Response(200, json={"mail": "someone.else@seanrichard.com"})
         return httpx.Response(200, json={"id": "inbox"})
 
     ok, detail = await mail_provider(tmp_path, handler).test_connection()
-    assert not ok and "someone.else@example.com" in detail and "persona.email" in detail
+    assert not ok and "someone.else@seanrichard.com" in detail and "persona.email" in detail
 
     def good(request):
         if request.url.path.endswith("/me"):
-            return httpx.Response(200, json={"mail": "J.Example@example.com"})
+            return httpx.Response(200, json={"mail": "S.Richard@seanrichard.com"})
         return httpx.Response(200, json={"id": "inbox"})
 
     ok, detail = await mail_provider(tmp_path, good).test_connection()
@@ -399,7 +398,7 @@ def test_provider_is_registered_and_needs_sign_in_and_mail_permission(tmp_path, 
     monkeypatch.setattr(ms_auth, "TOKEN_FILE", tmp_path / "no-token.json")  # not the real sign-in
     assert "m365" in NATIVE_PROVIDERS
     cfg = SimpleNamespace(channels=SimpleNamespace(email=SimpleNamespace(provider="m365")),
-                          persona=SimpleNamespace(name="Harvey", email="j.example@example.com"))
+                          persona=SimpleNamespace(name="Harvey", email="s.richard@seanrichard.com"))
     provider = get_mail_provider(cfg, SimpleNamespace(ms_client_id="abc", ms_tenant_id=""))
     assert isinstance(provider, MsGraphMailProvider) and not provider.is_configured()
 
@@ -556,7 +555,7 @@ class SpyTodo:
 
 
 @pytest.mark.asyncio
-async def test_an_escalated_reply_lands_on_owners_todo_list(state, persona_dir):      # noqa: F811
+async def test_an_escalated_reply_lands_on_seans_todo_list(state, persona_dir):      # noqa: F811
     p = await add_prospect(state)
     h = make_handler(state, FakeBrain(intent="question"))
     h.todo = SpyTodo()
@@ -588,7 +587,7 @@ async def test_a_todo_failure_or_missing_sign_in_never_breaks_reply_handling(sta
 @pytest.mark.asyncio
 async def test_an_ordinary_reply_does_not_create_a_task(state, persona_dir):          # noqa: F811
     p = await add_prospect(state)
-    good = {"reply": "Jordan's general view is to start simple. What does your team use today?", "off_topic": False}
+    good = {"reply": "Sean's general view is to start simple. What does your team use today?", "off_topic": False}
     h = make_handler(state, FakeBrain([good], intent="question"))
     h.todo = SpyTodo()
     await h._process_reply(p.email, "What would you do first?", "", reply_meta={"subject": "x"})
@@ -610,9 +609,9 @@ def test_handler_builds_a_todo_client_only_when_microsoft_is_configured():
 
 def _resend_cfg(reply_to):
     return SimpleNamespace(
-        channels=SimpleNamespace(email=SimpleNamespace(provider="resend", sender_domain="mail.example.com",
+        channels=SimpleNamespace(email=SimpleNamespace(provider="resend", sender_domain="mail.seanrichard.com",
                                                        reply_to=reply_to)),
-        persona=SimpleNamespace(name="Harvey", email="harvey@mail.example.com"))
+        persona=SimpleNamespace(name="Harvey", email="harvey@mail.seanrichard.com"))
 
 
 def test_resend_reads_replies_through_graph_when_imap_is_not_set(monkeypatch):
@@ -621,8 +620,8 @@ def test_resend_reads_replies_through_graph_when_imap_is_not_set(monkeypatch):
     monkeypatch.setattr(MicrosoftAuth, "is_authorized", lambda self: True)
     monkeypatch.setattr(MicrosoftAuth, "has_feature", lambda self, f: True)
     env = SimpleNamespace(resend_api_key="re_x", ms_client_id="abc", ms_tenant_id="")
-    p = ResendMailProvider(_resend_cfg("j.example@example.com"), env)
-    assert p.is_configured() and p.graph_reader.mailbox == "j.example@example.com"
+    p = ResendMailProvider(_resend_cfg("s.richard@seanrichard.com"), env)
+    assert p.is_configured() and p.graph_reader.mailbox == "s.richard@seanrichard.com"
 
 
 def test_resend_without_imap_or_reply_mailbox_stays_unconfigured(monkeypatch):

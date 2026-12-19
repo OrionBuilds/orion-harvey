@@ -451,7 +451,7 @@ async def test_undeliverable_notice_for_someone_elses_mail_is_ignored(state):
     provider = FakeProvider()
     foreign = InboundMessage(
         provider_id="b-foreign", from_email="postmaster@outlook.com",
-        subject="Undeliverable: orion smoke test", body=f"to smoke@elsewhere.com: {MS_POLICY_NDR}",
+        subject="Undeliverable: a8l-os smoke test", body=f"to smoke@elsewhere.com: {MS_POLICY_NDR}",
         in_reply_to="<not-ours@y>", is_bounce=True)
     provider.inbound = [foreign, dataclasses.replace(foreign, provider_id="b-foreign2")]
     await make_handler(state, provider)._run_native()

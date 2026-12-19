@@ -1,7 +1,7 @@
-"""Microsoft To Do over Graph: a "Harvey" list of things only the owner can do.
+"""Microsoft To Do over Graph: a "Harvey" list of things only Sean can do.
 
-Harvey adds a task when a thread is handed to the owner (a reply it must not answer
-itself) so it shows up in To Do on their phone and desktop. Adding is idempotent
+Harvey adds a task when a thread is handed to Sean (a reply it must not answer
+itself) so it shows up in To Do on his phone and desktop. Adding is idempotent
 by title: the same open task is never created twice.
 
 Every method degrades like the calendar client: no sign-in or no Tasks

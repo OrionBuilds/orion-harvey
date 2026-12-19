@@ -22,7 +22,7 @@ CONVERSATION_FILES = ("identity", "icp", "offers_pricing", "stories", "opinions"
 
 
 def load_conversation_prompt(directory: Path | None = None) -> str:
-    """The reply prompt the owner approved; empty when the file is missing."""
+    """The reply prompt Sean approved; empty when the file is missing."""
     try:
         return ((directory or PERSONA_DIR) / "conversation_prompt.md").read_text()
     except OSError:

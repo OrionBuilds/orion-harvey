@@ -5,15 +5,7 @@ dashboard tests are about routes, not auth, so the suite turns it off;
 tests/test_dashboard_auth.py turns it back on and exercises it directly.
 """
 
-import os
-
 import pytest
-
-# Assistant-mode wording is built from the owner's identity (harvey/owner.py), read at
-# import. Pin a fictional one so the suite never depends on a local harvey.local.yaml.
-os.environ["OWNER_NAME"] = "Jordan Example"
-os.environ["OWNER_BOOKING_URL"] = "https://owner.example/book"
-os.environ["OWNER_COMPANY"] = "Example Labs"
 
 
 @pytest.fixture(autouse=True)

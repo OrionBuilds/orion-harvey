@@ -105,7 +105,7 @@ async def resolve_many(names: dict[str, str], *, transport: httpx.AsyncBaseTrans
     """{company_id: name} -> {company_id: domain} for the ones that resolved."""
     sem = asyncio.Semaphore(concurrency)
     out: dict[str, str] = {}
-    headers = {"User-Agent": "Mozilla/5.0 (compatible; HarveyBot/1.0)"}
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; HarveyBot/1.0; +https://seanrichard.com)"}
     async with httpx.AsyncClient(headers=headers, transport=transport, verify=True) as client:
         async def one(cid: str, name: str):
             async with sem:

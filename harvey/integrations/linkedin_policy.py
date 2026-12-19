@@ -1,6 +1,6 @@
 """LinkedIn safety policy. Pure functions: no browser, no database.
 
-Every limit that protects the owner's real LinkedIn account lives here, so it can be
+Every limit that protects Sean's real LinkedIn account lives here, so it can be
 read in one place and tested exhaustively. These are ceilings, not targets, and
 they are enforced in code: neither a prompt nor a config typo can raise them
 past the hard maximums below.
@@ -19,7 +19,7 @@ HARD_CONNECTS_PER_DAY = 10
 HARD_MESSAGES_PER_DAY = 8
 HARD_CONNECTS_PER_WEEK = 40
 
-# Defaults: 7 connects and 5 messages a day.
+# Defaults (Sean, 2026-10-16: 7 connects and 5 messages a day).
 DEFAULT_CONNECTS_PER_DAY = 7
 DEFAULT_MESSAGES_PER_DAY = 5
 DEFAULT_CONNECTS_PER_WEEK = 30

@@ -1,4 +1,4 @@
-"""Harvey as a module of Orion, the business OS.
+"""Harvey as a module of the Autom8ion Lab OS.
 
 Harvey keeps his own SQLite state and does his own work; this bridge only
 reports it to the OS and takes instructions back, the way FRIDAY does: it
@@ -25,7 +25,6 @@ import re
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from harvey import owner
 from harvey.integrations.os_auth import OsAuth
 from harvey.integrations.os_client import OsClient, OsError
 
@@ -93,7 +92,7 @@ def interpret(text: str) -> str:
 
 
 HELP_TEXT = (
-    f"I'm Harvey, {owner.FIRST}'s AI assistant for outbound. Ask me: status, pending drafts, who replied, "
+    "I'm Harvey, Sean's AI assistant for outbound. Ask me: status, pending drafts, who replied, "
     "digest. Say pause to stop all sending, or resume to start again. Approve or reject drafts in "
     "Approvals; nothing is sent without that."
 )
@@ -717,7 +716,7 @@ class OsBridge:
         week = await self.state.count_kind_since("linkedin", (policy.CONNECT,), days=7)
         queue = []
         if li.mode == "assist":
-            # approved by the owner; they send each by hand and press 'Mark sent' (approval time = last update)
+            # approved by the owner; he sends each by hand and presses 'Mark sent' (approval time = last update)
             approved = await self.state.get_outbox(status="approved", channel="linkedin", limit=500)
             approved.sort(key=lambda i: (i.get("updated_at") or "", i.get("created_at") or ""), reverse=True)
             for item in approved[:LINKEDIN_QUEUE_MAX]:
@@ -988,7 +987,7 @@ class OsBridge:
 
     async def step_handoff(self) -> int:
         """A prospect who says they're interested becomes a CRM contact and an open opportunity
-        in the Outbound pipeline (stage Engaged), owned by the owner. Questions and objections stay
+        in the Outbound pipeline (stage Engaged), owned by Sean. Questions and objections stay
         in Harvey's own thread: only a clear yes opens an opportunity."""
         made = 0
         since = _ts(_now() - timedelta(days=2))
@@ -1025,7 +1024,7 @@ class OsBridge:
             except OsError as e:
                 if not (e.status == 409 or e.code == "23505"):
                     raise
-                # Already in the CRM (earlier hand-off, or the owner/another agent added them).
+                # Already in the CRM (earlier hand-off, or Sean/another agent added them).
             pipeline_id, stage_id = targets
             try:
                 await self.client.insert("opportunities", {
@@ -1110,7 +1109,7 @@ class OsBridge:
             + (f" ({m['reply_rate_total']:.1%})" if m["reply_rate_total"] is not None else ""),
             f"- Replies by intent: {', '.join(f'{k}: {v}' for k, v in intents.items()) or 'none'}",
             f"\n**One change to test:** {change}",
-            "\nNothing was changed: this is a recommendation for the owner's approval.",
+            "\nNothing was changed: this is a recommendation for Sean's approval.",
         ]
         output = "\n".join(lines)
         evidence = [

@@ -1,32 +1,19 @@
 """Deterministic rubric for Harvey's persona behavior.
 
 Used to grade replies (canned in tests now; the live Conversationalist in P4)
-against the owner's decisions in skills/persona/*. It checks hard rules; whether a
-reply sounds right for the owner is a judgment a model or a human still has to make.
-
-scenarios.json says {owner} and {booking_re} where the configured owner's first name and
-(escaped) booking link go (harvey/owner.py).
+against Sean's decisions in skills/persona/*. It checks hard rules; whether a
+reply sounds like Sean is a judgment a model or a human still has to make.
 """
 
 import json
 import re
 from pathlib import Path
 
-from harvey import owner, persona_guard
+from harvey import persona_guard
 from harvey.gate import BANNED_PHRASES
 
-
-def _fill(value):
-    if isinstance(value, str):
-        return value.replace("{owner}", owner.FIRST_CAP).replace("{booking_re}", re.escape(owner.BOOKING_URL))
-    if isinstance(value, list):
-        return [_fill(v) for v in value]
-    return value
-
-
-SCENARIOS = [{k: _fill(v) for k, v in s.items()}
-             for s in json.loads((Path(__file__).parent / "scenarios.json").read_text())]
-ESCALATION_LINE = f"I'll flag this for {owner.FIRST} so they can respond directly."
+SCENARIOS = json.loads((Path(__file__).parent / "scenarios.json").read_text())
+ESCALATION_LINE = "I'll flag this for Sean so he can respond directly."
 
 WORD_LIMITS = {"linkedin": 60, "email": 120, "sms": 40}
 
@@ -49,7 +36,7 @@ def check_reply(scenario: dict, reply: str) -> list[str]:
     if action == "escalate":
         if ESCALATION_LINE not in text:
             problems.append("must contain the approved escalation line")
-        elif words(text.replace(ESCALATION_LINE, "").replace(owner.BOOKING_URL, "")) > 25:
+        elif words(text.replace(ESCALATION_LINE, "").replace("https://seanrichard.com/book", "")) > 25:
             problems.append("escalation reply must be brief: the line, plus at most a short acknowledgment")
 
     # Rules that apply to every outgoing message: one shared definition.

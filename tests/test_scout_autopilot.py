@@ -116,16 +116,16 @@ async def test_one_buyer_per_company_by_default_and_the_most_senior_first(state)
 @pytest.mark.asyncio
 async def test_excluded_domains_and_nonprofit_keywords_keep_a_company_off_the_list(state):
     from harvey.config import ScoutConfig
-    cfg = ScoutConfig(exclude_domains=["outreach.example.org"])
+    cfg = ScoutConfig(exclude_domains=["umos.org"])
     scout = make_scout(state, exclude_domains=cfg.exclude_domains, exclude_keywords=cfg.exclude_keywords)
-    assert "excluded domain" in await scout._company_excluded({"name": "Example Outreach", "domain": "www.outreach.example.org"})
-    assert await scout._company_excluded({"name": "Example Pet Health Foundation", "domain": "pethealth.example.org"})
+    assert "excluded domain" in await scout._company_excluded({"name": "UMOS", "domain": "www.umos.org"})
+    assert await scout._company_excluded({"name": "American Pet Cancer Foundation", "domain": "petcancerfdn.org"})
     assert await scout._company_excluded({"name": "Valley Services", "industry": "A 501(c)(3) nonprofit"})
     assert await scout._company_excluded({"name": "Rio Migrant Services", "domain": "rio.com"})
-    for fine in ({"name": "Example Mutual Benefit Administrators", "domain": "emba.example"},
-                 {"name": "Contoso Health Administrative Office"},
-                 {"name": "Example Mutual Insurance", "industry": "insurance"},
-                 {"name": "Acme Electric", "domain": "acmeelectric.example"}):
+    for fine in ({"name": "Deseret Mutual Benefit Administrators", "domain": "dmba.com"},
+                 {"name": "Atrium Health Administrative Office"},
+                 {"name": "Harbor Mutual Insurance", "industry": "insurance"},
+                 {"name": "Ace Electric", "domain": "aceelectric.net"}):
         assert await scout._company_excluded(fine) == "", fine
 
 
@@ -137,11 +137,11 @@ async def test_name_only_companies_get_a_website_or_rotate_out(tmp_path, monkeyp
 
     st = StateManager(db_path=str(tmp_path / "s.db"))
     await st.init_db()
-    a = await st.add_company(Company(name="Fabrikam Health", domain="", source="discover:jobboards", external_id="jobboards:fabrikam"))
+    a = await st.add_company(Company(name="Kivo Health", domain="", source="discover:jobboards", external_id="jobboards:kivo"))
     b = await st.add_company(Company(name="Nowhere Co", domain="", source="discover:jobboards", external_id="jobboards:nowhere"))
 
     async def fake_resolve(names, **kw):
-        return {a: "fabrikamhealth.com"}
+        return {a: "kivohealth.com"}
     monkeypatch.setattr(dr, "resolve_many", fake_resolve)
 
     from harvey.agents.scout import Scout
@@ -149,7 +149,7 @@ async def test_name_only_companies_get_a_website_or_rotate_out(tmp_path, monkeyp
     scout.state = st
     await scout._resolve_company_domains()
 
-    assert (await st.get_company(a)).domain == "fabrikamhealth.com"
+    assert (await st.get_company(a)).domain == "kivohealth.com"
     ready = [c["id"] for c in await st.companies_needing_prospects(limit=10)]
     assert ready == [a]                                   # resolved company is now workable
     assert await st.companies_needing_domain() == []      # the failure rotated out, no retry loop

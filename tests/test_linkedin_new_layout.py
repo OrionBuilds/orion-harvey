@@ -8,8 +8,8 @@ NOISE = ["Contact info", "Save this member as a prospect with Premium"]
 
 
 def test_second_degree_with_connect_link_is_connectable():
-    labels = ["Manage notifications about Sam Sample", *NOISE, "Invite Sam Sample to connect", "Message", "More"]
-    assert sel.classify_connection(labels, sel.parse_degree("Sam Sample · 2nd\nCo-Founder")) == "connectable"
+    labels = ["Manage notifications about Doug Raetz", *NOISE, "Invite Doug Raetz to connect", "Message", "More"]
+    assert sel.classify_connection(labels, sel.parse_degree("Doug Raetz · 2nd\nCo-Founder")) == "connectable"
 
 
 def test_third_degree_with_message_and_follow_defers_to_the_more_menu():

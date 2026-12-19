@@ -158,10 +158,10 @@ async def test_approved_in_os_releases_the_draft_with_the_owners_edits(rig):
     await bridge.cycle()
     row = fake.queue[0]
     row["status"] = "approved"
-    row["draft_content"]["draft"]["body"] = "Edited by Jordan"
+    row["draft_content"]["draft"]["body"] = "Edited by Sean"
     await bridge.cycle()
     item = await state.get_outbox_item(item_id)
-    assert item["status"] == "approved" and item["body"] == "Edited by Jordan"
+    assert item["status"] == "approved" and item["body"] == "Edited by Sean"
     assert row["acked_at"]                      # acknowledged so it is not applied twice
 
 
@@ -355,7 +355,7 @@ async def test_a_legacy_card_that_is_still_open_and_unchanged_is_left_alone(rig)
 @pytest.mark.asyncio
 async def test_a_linkedin_draft_is_raised_as_a_readable_linkedin_card(rig):
     state, fake, bridge = rig
-    bridge.config.channels.linkedin.mode = "auto"   # only auto mode sends it for the owner
+    bridge.config.channels.linkedin.mode = "auto"   # only auto mode sends it for him
     pid = await seed_prospect(state, status="queued")
     await state.add_outbox_item(
         prospect_id=pid, to_email="", channel="linkedin", kind="message",
@@ -497,12 +497,12 @@ async def test_a_text_waiting_for_approval_is_an_sms_card_not_an_email(rig):
     pid = await seed_prospect(state, status="replied")
     await state.add_outbox_item(
         prospect_id=pid, channel="sms", kind="reply", to_email="", to_ref="+18135550142", subject="",
-        body="Harvey here, Jordan's assistant. Following up.", send_at=_now_iso(), status="pending_review")
+        body="Harvey here, Sean's assistant. Following up.", send_at=_now_iso(), status="pending_review")
     await bridge.cycle()
     card = fake.queue[0]
     assert card["action_type"] == "harvey_sms"
     assert card["draft_content"]["draft"] == {"kind": "sms", "to": ["+18135550142"],
-                                               "body": "Harvey here, Jordan's assistant. Following up."}
+                                               "body": "Harvey here, Sean's assistant. Following up."}
 
 
 @pytest.mark.asyncio
@@ -815,7 +815,7 @@ async def test_a_linkedin_send_is_reported_as_a_sent_event_with_channel_and_kind
 # ── approval card wording ──
 
 @pytest.mark.asyncio
-async def test_assist_mode_card_tells_the_owner_to_send_it_personally_and_never_says_harvey_sends(rig):
+async def test_assist_mode_card_tells_the_owner_to_send_it_himself_and_never_says_harvey_sends(rig):
     state, fake, bridge = rig
     pid = await seed_prospect(state, status="queued")
     await _li_item(state, pid, status="pending_review", body="Hi Jane, let's connect.")

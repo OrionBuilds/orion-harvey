@@ -2,7 +2,7 @@
 
 A policy block says nothing about the recipient's address, so it never
 invalidates a prospect. Repeated blocks inside a window mean our IP/domain
-reputation or authentication is the problem, so sending pauses until the owner
+reputation or authentication is the problem, so sending pauses until Sean
 looks. Shared by the mailbox bounce path (Handler) and the Resend webhook.
 """
 
